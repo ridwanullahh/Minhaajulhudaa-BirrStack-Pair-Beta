@@ -1,0 +1,14 @@
+{
+  "name": "minhaaj-birrstack-pair",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Minhaajulhudaa fleet (School/Masjid/Charity/Travels) — standalone BirrStack Server API backend (pair repo)",
+  "scripts": {
+    "start": "node apps/minhaaj/server.mjs",
+    "seed": "node apps/minhaaj/seed.mjs",
+    "check": "node --check apps/minhaaj/app.mjs && node --check apps/minhaaj/server.mjs",
+    "preflight": "node --check apps/minhaaj/app.mjs && node --check apps/minhaaj/server.mjs"
+  },
+  "engines": { "node": ">=20" }
+}
