@@ -1,0 +1,149 @@
+---
+import PlatformLayout from '../../layouts/PlatformLayout.astro';
+// BismiLLAH — how to help (CF Pages zero-worker). Volunteer roles hydrate live
+// from /api/charity/volunteer-roles; the volunteer form POSTs client-side to
+// POST /api/charity/volunteer on the BirrStack pair backend.
+---
+
+<PlatformLayout title="How to Help - Minhaajulhudaa Charity" platform="charity">
+  <section class="container-app py-12">
+    <span class="badge badge-accent mb-4">Get Involved</span>
+    <h1 class="text-3xl md:text-4xl font-extrabold mb-4">How You Can Help</h1>
+    <p style="color: var(--color-muted);" class="mb-8">Donate towards a campaign, or volunteer your time and skills — every effort counts.</p>
+
+    <div class="grid lg:grid-cols-2 gap-8">
+      <!-- Volunteer roles (live) -->
+      <div>
+        <h2 class="text-xl font-bold mb-4">Volunteer Roles</h2>
+        <div id="roles-list" class="space-y-4" aria-live="polite"></div>
+        <div id="roles-fb" class="mt-4"></div>
+      </div>
+
+      <!-- Volunteer form -->
+      <div>
+        <h2 class="text-xl font-bold mb-4">Sign Up to Volunteer</h2>
+        <form id="volunteer-form" class="card p-6 space-y-4" novalidate>
+          <div>
+            <label for="name" class="block text-sm font-medium mb-1.5">Full Name *</label>
+            <input id="name" name="name" type="text" class="input" required placeholder="Your name" />
+          </div>
+          <div class="grid md:grid-cols-2 gap-4">
+            <div>
+              <label for="email" class="block text-sm font-medium mb-1.5">Email *</label>
+              <input id="email" name="email" type="email" class="input" required placeholder="you@example.com" />
+            </div>
+            <div>
+              <label for="phone" class="block text-sm font-medium mb-1.5">Phone *</label>
+              <input id="phone" name="phone" type="tel" class="input" required placeholder="+234…" />
+            </div>
+          </div>
+          <div>
+            <label for="role" class="block text-sm font-medium mb-1.5">Preferred Role</label>
+            <select id="role" name="role" class="input">
+              <option value="">General volunteer</option>
+            </select>
+          </div>
+          <div>
+            <label for="skills" class="block text-sm font-medium mb-1.5">Skills (optional)</label>
+            <input id="skills" name="skills" type="text" class="input" placeholder="e.g. teaching, logistics, design" />
+          </div>
+          <div>
+            <label for="availability" class="block text-sm font-medium mb-1.5">Availability</label>
+            <select id="availability" name="availability" class="input">
+              <option value="">Select…</option>
+              <option value="weekdays">Weekdays</option>
+              <option value="weekends">Weekends</option>
+              <option value="evenings">Evenings</option>
+              <option value="flexible">Flexible</option>
+            </select>
+          </div>
+          <div>
+            <label for="motivation" class="block text-sm font-medium mb-1.5">Why do you want to volunteer?</label>
+            <textarea id="motivation" name="motivation" rows="3" class="input" placeholder="A few words (optional)"></textarea>
+          </div>
+
+          <div id="form-error" class="hidden text-sm p-3 rounded-lg" style="background: rgb(220,38,38,0.1); color: #DC2626;"></div>
+          <div id="form-success" class="hidden text-sm p-3 rounded-lg" style="background: rgb(5,179,77,0.1); color: var(--color-primary);"></div>
+          <button type="submit" id="submit-btn" class="btn btn-primary w-full">Submit Volunteer Application</button>
+        </form>
+      </div>
+    </div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, apiPost, esc, emptyState, errorState } from '../../lib/api-fleet';
+
+  (async function loadRoles() {
+    const el = document.getElementById('roles-list')!;
+    const fb = document.getElementById('roles-fb')!;
+    const select = document.getElementById('role') as HTMLSelectElement;
+    el.innerHTML = '<div class="card p-8 text-center text-sm" style="color: var(--color-muted);">Loading roles…</div>';
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/charity/volunteer-roles');
+      const list = res.data ?? [];
+      if (list.length) {
+        select.innerHTML = '<option value="">General volunteer</option>' + list.map((r) => `<option value="${esc(r.title || r.name)}">${esc(r.title || r.name)}</option>`).join('');
+      }
+      el.innerHTML = list.map((r) => `
+        <div class="card p-5">
+          <div class="flex items-center justify-between gap-3 mb-2">
+            <h3 class="font-bold text-sm">${esc(r.title || r.name)}</h3>
+            ${r.commitment ? `<span class="badge badge-accent">${esc(r.commitment)}</span>` : ''}
+          </div>
+          ${r.description ? `<p class="text-sm" style="color: var(--color-muted);">${esc(r.description)}</p>` : ''}
+        </div>`).join('');
+      fb.innerHTML = list.length ? '' : emptyState('No specific roles open — general volunteers are still welcome.');
+    } catch (err) {
+      el.innerHTML = '';
+      fb.innerHTML = errorState(err);
+    }
+  })();
+
+  const form = document.getElementById('volunteer-form') as HTMLFormElement;
+  const errEl = document.getElementById('form-error') as HTMLDivElement;
+  const okEl = document.getElementById('form-success') as HTMLDivElement;
+  const btn = document.getElementById('submit-btn') as HTMLButtonElement;
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errEl.classList.add('hidden');
+    okEl.classList.add('hidden');
+
+    const v = (id: string) => (document.getElementById(id) as HTMLInputElement).value.trim();
+    const payload = {
+      name: v('name'),
+      email: v('email'),
+      phone: v('phone'),
+      role: v('role') || undefined,
+      skills: v('skills') || undefined,
+      availability: v('availability') || undefined,
+      motivation: v('motivation') || undefined,
+    };
+
+    const errors: string[] = [];
+    if (!payload.name) errors.push('Name is required.');
+    if (!payload.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) errors.push('A valid email address is required.');
+    if (!payload.phone) errors.push('Phone is required.');
+    if (errors.length) {
+      errEl.textContent = errors.join(' ');
+      errEl.classList.remove('hidden');
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Submitting…';
+    try {
+      await apiPost('/api/charity/volunteer', payload, { auth: false });
+      okEl.textContent = 'Application received — Jazakum Allahu Khairan! Our team will contact you soon, in shaa Allah.';
+      okEl.classList.remove('hidden');
+      form.reset();
+    } catch (err: any) {
+      errEl.textContent = err?.message || 'Submission failed — please try again.';
+      errEl.classList.remove('hidden');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Submit Volunteer Application';
+    }
+  });
+</script>

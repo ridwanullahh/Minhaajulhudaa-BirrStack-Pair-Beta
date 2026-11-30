@@ -1,0 +1,59 @@
+---
+import PlatformLayout from '../../../layouts/PlatformLayout.astro';
+// BismiLLAH — static view shell (CF Pages zero-worker). The slug is read from
+// window.location.pathname at RUNTIME and the video is fetched live from
+// /api/masjid/videos/:identifier on the BirrStack pair backend.
+---
+
+<PlatformLayout title="Video - Minhaajulhudaa Masjid" platform="masjid">
+  <article class="container-app py-8 md:py-12 max-w-3xl">
+    <a href="/masjid/videos" class="text-sm font-medium mb-6 inline-flex items-center gap-1" style="color: var(--color-primary);">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      Back to Video Library
+    </a>
+    <div id="video-detail" aria-live="polite"></div>
+  </article>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, renderMd, errorState, slugFromPath } from '../../../lib/api-fleet';
+
+  function embedUrl(raw?: string): string {
+    if (!raw) return '';
+    const yt = raw.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/);
+    if (yt) return 'https://www.youtube.com/embed/' + yt[1];
+    return '';
+  }
+
+  (async function load() {
+    const el = document.getElementById('video-detail') as HTMLDivElement;
+    el.innerHTML = '<div class="card p-10 text-center" style="color: var(--color-muted);">Loading video…</div>';
+    const slug = slugFromPath(/^\/masjid\/videos\/([^/]+)\/?$/);
+    if (!slug) {
+      el.innerHTML = errorState(new Error('Video not found.'));
+      return;
+    }
+    try {
+      const res = await apiGet<{ success: boolean; data: any }>('/api/masjid/videos/' + encodeURIComponent(slug));
+      const v = res?.data;
+      if (!v) {
+        el.innerHTML = errorState(new Error('Video not found.'));
+        return;
+      }
+      document.title = (v.title || 'Video') + ' - Minhaajulhudaa Masjid';
+      const url = v.videoUrl || v.fileUrl || '';
+      const embed = embedUrl(url);
+      const bodyHtml = typeof v.content === 'string' ? await renderMd(v.content)
+        : typeof v.description === 'string' ? await renderMd(v.description) : '';
+      el.innerHTML = `
+        ${embed ? `<div class="aspect-video mb-6"><iframe src="${esc(embed)}" class="w-full h-full rounded-2xl" title="${esc(v.title)}" allowfullscreen frameborder="0"></iframe></div>`
+          : url ? `<video controls class="w-full rounded-2xl mb-6"><source src="${esc(url)}" /></video>` : ''}
+        <span class="badge badge-accent mb-3">${esc(v.category || 'Video')}</span>
+        <h1 class="text-3xl md:text-4xl font-extrabold mb-2">${esc(v.title)}</h1>
+        ${v.speaker ? `<p class="text-sm mb-6" style="color: var(--color-muted);">by ${esc(v.speaker)}</p>` : ''}
+        ${bodyHtml ? `<div class="prose max-w-none article-content">${bodyHtml}</div>` : ''}`;
+    } catch (err) {
+      el.innerHTML = errorState(err);
+    }
+  })();
+</script>

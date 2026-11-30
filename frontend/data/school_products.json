@@ -1,0 +1,98 @@
+[
+  {
+    "slug": "mushaf-tajweed-color-coded",
+    "name": "Color-Coded Tajweed Mushaf",
+    "description": "Complete Qur'an with color-coded Tajweed rules for easy learning.",
+    "price": 8500,
+    "category": "quran",
+    "stock": 50,
+    "sku": "MSHF-TJW-001",
+    "isDigital": false,
+    "status": "active",
+    "id": "school_products_0_mt4mfnxr"
+  },
+  {
+    "slug": "arabic-grammar-textbook-1",
+    "name": "Arabic Grammar Textbook (Nahwu) - Level 1",
+    "description": "Comprehensive textbook covering basic Arabic grammar rules for Ibtidaiyah students.",
+    "price": 3500,
+    "category": "textbooks",
+    "stock": 100,
+    "sku": "TXT-NHW-001",
+    "isDigital": false,
+    "status": "active",
+    "id": "school_products_1_mt4mfnxr"
+  },
+  {
+    "slug": "sarf-textbook",
+    "name": "Arabic Morphology (Sarf) Textbook",
+    "description": "Complete guide to Arabic word formation and morphology patterns.",
+    "price": 4000,
+    "category": "textbooks",
+    "stock": 80,
+    "sku": "TXT-SRF-001",
+    "isDigital": false,
+    "status": "active",
+    "id": "school_products_2_mt4mfnxr"
+  },
+  {
+    "slug": "tajweed-rules-handbook",
+    "name": "Tajweed Rules Handbook",
+    "description": "A compact reference guide to all Tajweed rules with examples.",
+    "price": 2000,
+    "category": "reference",
+    "stock": 150,
+    "sku": "REF-TJW-001",
+    "isDigital": false,
+    "status": "active",
+    "id": "school_products_3_mt4mfnxr"
+  },
+  {
+    "slug": "hadith-forty-nawawi",
+    "name": "Forty Hadith of Imam Nawawi - Commentary",
+    "description": "Arabic text with comprehensive commentary and explanation.",
+    "price": 5000,
+    "category": "hadith",
+    "stock": 60,
+    "sku": "BK-HDTH-001",
+    "isDigital": false,
+    "status": "active",
+    "id": "school_products_4_mt4mfnxr"
+  },
+  {
+    "slug": "fiqh-maliki-textbook",
+    "name": "Fiqh al-Ibadat (Maliki School)",
+    "description": "Comprehensive textbook on Islamic rulings of worship according to the Maliki school.",
+    "price": 6000,
+    "category": "fiqh",
+    "stock": 70,
+    "sku": "TXT-FQH-001",
+    "isDigital": false,
+    "status": "active",
+    "id": "school_products_5_mt4mfnxr"
+  },
+  {
+    "slug": "digital-tajweed-guide",
+    "name": "Digital Tajweed Guide",
+    "description": "Interactive digital guide with audio examples of Tajweed rules.",
+    "price": 1500,
+    "category": "digital",
+    "stock": 999,
+    "sku": "DGT-TJW-001",
+    "isDigital": true,
+    "status": "active",
+    "id": "school_products_6_mt4mfnxr"
+  },
+  {
+    "slug": "arabic-flashcards",
+    "name": "Arabic Alphabet Flashcards",
+    "description": "Set of 28 flashcards with Arabic letters, pronunciation, and example words.",
+    "price": 1500,
+    "category": "learning-aids",
+    "stock": 200,
+    "sku": "AID-ABC-001",
+    "isDigital": false,
+    "status": "active",
+    "id": "school_products_7_mt4mfnxr"
+  }
+]

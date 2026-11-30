@@ -1,0 +1,64 @@
+---
+import PlatformLayout from '../../../layouts/PlatformLayout.astro';
+// BismiLLAH — classes list (CF Pages zero-worker). Hydrates live from
+// /api/school/classes on the BirrStack pair backend.
+---
+
+<PlatformLayout title="Classes - Minhaajulhudaa School" platform="school">
+  <section class="container-app py-12">
+    <h1 class="text-3xl md:text-4xl font-extrabold mb-4">Our Classes</h1>
+    <p style="color: var(--color-muted);" class="mb-8">From early years to secondary — find the right class for your child.</p>
+
+    <div id="classes-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" aria-live="polite"></div>
+    <div id="classes-fb" class="mt-6"></div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, skeletonCards, emptyState, errorState } from '../../../lib/api-fleet';
+
+  (async function load() {
+    const el = document.getElementById('classes-list')!;
+    const fb = document.getElementById('classes-fb')!;
+    el.innerHTML = skeletonCards(6);
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/school/classes');
+      const list = res.data ?? [];
+      if (!list.length) {
+        el.innerHTML = '';
+        fb.innerHTML = emptyState('No classes published yet.');
+        return;
+      }
+      el.innerHTML = list.map((c) => {
+        const cur = Number(c.currentEnrollment ?? 0);
+        const cap = Number(c.capacity ?? 30);
+        return `
+        <a href="/school/classes/${esc(c.slug || c.id)}" class="card card-hover p-6 block">
+          <div class="flex items-start justify-between mb-4">
+            <div>
+              <h2 class="text-lg font-bold">${esc(c.name)}</h2>
+              <span class="badge badge-accent mt-1">${esc(c.level || 'N/A')}</span>
+            </div>
+            <span class="badge badge-primary">${c.active === false ? 'Full' : 'Active'}</span>
+          </div>
+          ${c.description ? `<p class="text-sm mb-4 line-clamp-2" style="color: var(--color-muted);">${esc(c.description)}</p>` : ''}
+          <dl class="space-y-2 text-sm mb-4">
+            ${c.teacherName ? `<div class="flex items-center gap-2"><span style="color: var(--color-muted);">Teacher:</span><span class="font-medium">${esc(c.teacherName)}</span></div>` : ''}
+            ${c.schedule ? `<div class="flex items-center gap-2"><span style="color: var(--color-muted);">Schedule:</span><span class="font-medium">${esc(c.schedule)}</span></div>` : ''}
+            ${c.room ? `<div class="flex items-center gap-2"><span style="color: var(--color-muted);">Room:</span><span class="font-medium">${esc(c.room)}</span></div>` : ''}
+          </dl>
+          <div class="flex items-center justify-between text-xs" style="color: var(--color-muted);">
+            <span>Enrollment</span><span>${cur}/${cap}</span>
+          </div>
+          <div class="w-full h-2 rounded-full mt-2" style="background: var(--color-border);">
+            <div class="h-2 rounded-full" style="width: ${Math.min(100, cap ? (cur / cap) * 100 : 0)}%; background: var(--color-primary);"></div>
+          </div>
+        </a>`;
+      }).join('');
+      fb.innerHTML = '';
+    } catch (err) {
+      el.innerHTML = '';
+      fb.innerHTML = errorState(err);
+    }
+  })();
+</script>

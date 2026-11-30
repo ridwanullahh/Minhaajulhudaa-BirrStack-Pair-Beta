@@ -1,0 +1,110 @@
+---
+import PlatformLayout from '../../../layouts/PlatformLayout.astro';
+// BismiLLAH — static shell (CF Pages zero-worker); products are fetched live
+// from the BirrStack pair backend. The public shop catalog endpoint is probed
+// in order: GET /api/school/shop (catalog) → GET /api/school/shop/products.
+---
+
+<PlatformLayout title="School Shop - Minhaajulhudaa School" platform="school">
+  <section class="container-app py-12">
+    <div class="flex items-center justify-between mb-2">
+      <div>
+        <h1 class="text-3xl md:text-4xl font-extrabold mb-2">School Shop</h1>
+        <p style="color: var(--color-muted);" class="mb-8">Uniforms, books, supplies and more. All proceeds support the school.</p>
+      </div>
+      <a href="/school/shop/cart" class="btn btn-outline text-sm whitespace-nowrap">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mr-1"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        Cart
+      </a>
+    </div>
+
+    <div id="products-filters" class="flex flex-wrap gap-2 mb-8 hidden"></div>
+
+    <div id="products-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6" aria-live="polite"></div>
+    <div id="products-feedback" class="mt-4"></div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, fmtMoney, skeletonCards, emptyState, errorState } from '../../../lib/api-fleet';
+
+  const gridEl = document.getElementById('products-grid') as HTMLDivElement;
+  const filterEl = document.getElementById('products-filters') as HTMLDivElement;
+  const fbEl = document.getElementById('products-feedback') as HTMLDivElement;
+
+  function normalize(p: any) {
+    return {
+      ...p,
+      _title: p.title || p.name || 'Product',
+      _image: p.imageUrl || (Array.isArray(p.images) ? p.images[0] : p.images) || '',
+      _stock: p.stockQuantity !== undefined ? p.stockQuantity : p.stock,
+      _slug: p.slug || p.id,
+    };
+  }
+
+  function productCard(product: any): string {
+    const p = normalize(product);
+    return `
+    <div class="card card-hover overflow-hidden product-card" data-category="${esc(p.category || '')}">
+      <div class="aspect-square bg-[rgb(5,179,77,0.05)] relative">
+        ${p._image
+          ? `<img src="${esc(p._image)}" alt="${esc(p._title)}" class="w-full h-full object-cover" loading="lazy" />`
+          : `<div class="w-full h-full flex items-center justify-center">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: var(--color-primary);"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+            </div>`}
+        ${p._stock !== undefined && p._stock <= 0 ? `<div class="absolute top-2 right-2"><span class="badge" style="background: rgb(220,38,38,0.9); color: white;">Out of Stock</span></div>` : ''}
+      </div>
+      <div class="p-4">
+        <h2 class="font-bold text-sm mb-1 line-clamp-1">${esc(p._title)}</h2>
+        ${p.category ? `<p class="text-xs mb-2" style="color: var(--color-muted);">${esc(String(p.category).replace(/-/g, ' '))}</p>` : ''}
+        <div class="flex items-center justify-between">
+          <span class="font-bold" style="color: var(--color-primary);">${p.price ? fmtMoney(p.price) : 'Free'}</span>
+          <a href="/school/shop/${esc(p._slug)}" class="text-xs font-medium" style="color: var(--color-primary);">View</a>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function bindFilters(products: any[]) {
+    const categories = [...new Set(products.map((p) => p.category).filter(Boolean))];
+    if (!categories.length) return;
+    filterEl.classList.remove('hidden');
+    filterEl.innerHTML = `<button class="badge badge-primary" data-filter="all">All</button>` +
+      categories.map((cat: string) => `<button class="badge" style="background: var(--color-surface); border: 1px solid var(--color-border); color: var(--color-muted);" data-filter="${esc(cat)}">${esc(String(cat).replace(/-/g, ' '))}</button>`).join('');
+    filterEl.querySelectorAll('[data-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const filter = (btn as HTMLElement).getAttribute('data-filter');
+        document.querySelectorAll('.product-card').forEach((card) => {
+          (card as HTMLElement).style.display = (filter === 'all' || card.getAttribute('data-category') === filter) ? '' : 'none';
+        });
+      });
+    });
+  }
+
+  async function fetchCatalog(): Promise<any[]> {
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/school/shop');
+      const items = Array.isArray(res?.data) ? res.data : (Array.isArray(res as any) ? (res as any) : []);
+      if (items.length) return items;
+    } catch { /* fall through to the alternate path */ }
+    const alt = await apiGet<{ success: boolean; data: any[] }>('/api/school/shop/products');
+    return Array.isArray(alt?.data) ? alt.data : [];
+  }
+
+  (async function load() {
+    gridEl.innerHTML = skeletonCards(4);
+    try {
+      const products = (await fetchCatalog()).slice(0, 50);
+      if (!products.length) {
+        gridEl.innerHTML = '';
+        fbEl.innerHTML = emptyState('No products available at this time.');
+        return;
+      }
+      gridEl.innerHTML = products.map(productCard).join('');
+      bindFilters(products);
+    } catch (err) {
+      gridEl.innerHTML = '';
+      fbEl.innerHTML = errorState(err);
+    }
+  })();
+</script>

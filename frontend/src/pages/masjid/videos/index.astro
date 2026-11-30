@@ -1,0 +1,63 @@
+---
+import PlatformLayout from '../../../layouts/PlatformLayout.astro';
+// BismiLLAH — video library list (CF Pages zero-worker). Hydrates live from
+// /api/masjid/videos on the BirrStack pair backend.
+---
+
+<PlatformLayout title="Video Library - Minhaajulhudaa Masjid" platform="masjid">
+  <section class="container-app py-12">
+    <h1 class="text-3xl md:text-4xl font-extrabold mb-4">Video Library</h1>
+    <p style="color: var(--color-muted);" class="mb-8">Recorded khutbahs, lectures and program highlights.</p>
+
+    <div id="videos-list" class="grid grid-cols-1 md:grid-cols-3 gap-6" aria-live="polite"></div>
+    <div id="videos-fb" class="mt-6"></div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, skeletonCards, emptyState, errorState } from '../../../lib/api-fleet';
+
+  function embedUrl(raw?: string): string {
+    if (!raw) return '';
+    const yt = raw.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/);
+    if (yt) return 'https://www.youtube.com/embed/' + yt[1];
+    return '';
+  }
+
+  (async function load() {
+    const el = document.getElementById('videos-list')!;
+    const fb = document.getElementById('videos-fb')!;
+    el.innerHTML = skeletonCards(6);
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/masjid/videos');
+      const list = res.data ?? [];
+      if (!list.length) {
+        el.innerHTML = '';
+        fb.innerHTML = emptyState('No videos published yet.');
+        return;
+      }
+      el.innerHTML = list.map((v) => {
+        const url = v.videoUrl || v.fileUrl || '';
+        const embed = embedUrl(url);
+        const poster = v.thumbnailUrl || v.imageUrl || '';
+        return `
+        <a href="/masjid/videos/${esc(v.slug || v.id)}" class="card card-hover overflow-hidden block">
+          <div class="aspect-video bg-[rgb(5,179,77,0.08)] relative">
+            ${embed ? `<iframe src="${esc(embed)}" class="w-full h-full" title="${esc(v.title)}" loading="lazy" allowfullscreen frameborder="0"></iframe>`
+              : poster ? `<img src="${esc(poster)}" alt="${esc(v.title)}" class="w-full h-full object-cover" loading="lazy" />`
+              : `<div class="w-full h-full flex items-center justify-center"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: var(--color-primary);"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg></div>`}
+          </div>
+          <div class="p-5">
+            <span class="badge badge-accent mb-2 inline-block">${esc(v.category || 'Video')}</span>
+            <h2 class="font-bold mb-1 line-clamp-1">${esc(v.title)}</h2>
+            ${v.speaker ? `<p class="text-xs" style="color: var(--color-muted);">${esc(v.speaker)}</p>` : ''}
+          </div>
+        </a>`;
+      }).join('');
+      fb.innerHTML = '';
+    } catch (err) {
+      el.innerHTML = '';
+      fb.innerHTML = errorState(err);
+    }
+  })();
+</script>

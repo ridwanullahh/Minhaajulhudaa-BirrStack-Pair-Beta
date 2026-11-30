@@ -1,0 +1,48 @@
+---
+import PlatformLayout from '../../../layouts/PlatformLayout.astro';
+// BismiLLAH — travels reviews (CF Pages zero-worker). Approved reviews
+// hydrate live from /api/travels/reviews on the BirrStack pair backend.
+---
+
+<PlatformLayout title="Reviews - Minhaajulhudaa Travels" platform="travels">
+  <section class="container-app py-12">
+    <h1 class="text-3xl md:text-4xl font-extrabold mb-4">Pilgrim Reviews</h1>
+    <p style="color: var(--color-muted);" class="mb-8">Verified reviews from travelers who journeyed with us.</p>
+
+    <div id="reviews-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6" aria-live="polite"></div>
+    <div id="reviews-fb" class="mt-6"></div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, skeletonCards, emptyState, errorState } from '../../../lib/api-fleet';
+
+  (async function load() {
+    const el = document.getElementById('reviews-grid')!;
+    const fb = document.getElementById('reviews-fb')!;
+    el.innerHTML = skeletonCards(6);
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/travels/reviews');
+      const list = (res.data ?? []).filter((r) => r.status === undefined || r.status === 'approved');
+      if (!list.length) {
+        el.innerHTML = '';
+        fb.innerHTML = emptyState('No reviews published yet.');
+        return;
+      }
+      el.innerHTML = list.map((r) => `
+        <div class="card p-6">
+          <div class="flex gap-1 mb-4">${Array.from({ length: Math.max(1, Math.min(5, Number(r.rating) || 5)) }).map(() => '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="color: var(--color-accent);"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>').join('')}</div>
+          <p class="text-sm mb-4" style="color: var(--color-muted);">"${esc(r.content || r.comment)}"</p>
+          <div>
+            <div class="font-semibold text-sm">${esc(r.customerName || r.authorName || r.name || 'Pilgrim')}</div>
+            ${r.packageTitle || r.packageName ? `<div class="text-xs" style="color: var(--color-muted);">${esc(r.packageTitle || r.packageName)}</div>` : ''}
+            ${r.createdAt ? `<div class="text-xs mt-1" style="color: var(--color-muted);">${new Date(r.createdAt).toLocaleDateString()}</div>` : ''}
+          </div>
+        </div>`).join('');
+      fb.innerHTML = '';
+    } catch (err) {
+      el.innerHTML = '';
+      fb.innerHTML = errorState(err);
+    }
+  })();
+</script>

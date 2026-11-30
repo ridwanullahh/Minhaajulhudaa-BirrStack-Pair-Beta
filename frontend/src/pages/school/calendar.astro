@@ -1,0 +1,79 @@
+---
+import PlatformLayout from '../../layouts/PlatformLayout.astro';
+// BismiLLAH — school calendar (CF Pages zero-worker). Events hydrate live from
+// /api/school/events on the BirrStack pair backend, grouped by month.
+---
+
+<PlatformLayout title="School Calendar - Minhaajulhudaa School" platform="school">
+  <section class="container-app py-12">
+    <h1 class="text-3xl md:text-4xl font-extrabold mb-4">School Calendar</h1>
+    <p style="color: var(--color-muted);" class="mb-8">Important dates and events for the academic session.</p>
+
+    <div id="events-list" class="space-y-10" aria-live="polite"></div>
+    <div id="events-fb" class="mt-6"></div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, emptyState, errorState } from '../../lib/api-fleet';
+
+  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+  function fmtDate(d?: string) {
+    if (!d) return '';
+    const date = new Date(d);
+    return isNaN(date.getTime()) ? '' : date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  (async function load() {
+    const el = document.getElementById('events-list')!;
+    const fb = document.getElementById('events-fb')!;
+    el.innerHTML = '<div class="card p-10 text-center" style="color: var(--color-muted);">Loading calendar…</div>';
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/school/events');
+      const events = (res.data ?? []).slice().sort((a, b) => String(a.startDate).localeCompare(String(b.startDate)));
+
+      const byMonth = new Map<string, any[]>();
+      for (const ev of events) {
+        if (!ev.startDate) continue;
+        const d = new Date(ev.startDate);
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        if (!byMonth.has(key)) byMonth.set(key, []);
+        byMonth.get(key)!.push(ev);
+      }
+      const months = [...byMonth.keys()].sort();
+
+      if (!events.length) {
+        el.innerHTML = '';
+        fb.innerHTML = emptyState('No events scheduled yet.');
+        return;
+      }
+
+      el.innerHTML = months.map((key) => {
+        const [y, m] = key.split('-');
+        const list = byMonth.get(key)!;
+        return `
+        <div>
+          <h2 class="text-xl font-bold mb-4" style="color: var(--color-primary);">${monthNames[Number(m) - 1]} ${y}</h2>
+          <div class="space-y-3">
+            ${list.map((ev) => `
+            <div class="card p-5 flex flex-col sm:flex-row sm:items-center gap-3">
+              <div class="sm:w-40 shrink-0">
+                <span class="badge badge-primary">${fmtDate(ev.startDate)}</span>
+              </div>
+              <div class="flex-1">
+                <h3 class="font-bold">${esc(ev.title)}</h3>
+                ${ev.description ? `<p class="text-sm mt-1" style="color: var(--color-muted);">${esc(ev.description)}</p>` : ''}
+              </div>
+              ${ev.location ? `<span class="text-sm shrink-0" style="color: var(--color-muted);">${esc(ev.location)}</span>` : ''}
+            </div>`).join('')}
+          </div>
+        </div>`;
+      }).join('');
+      fb.innerHTML = '';
+    } catch (err) {
+      el.innerHTML = '';
+      fb.innerHTML = errorState(err);
+    }
+  })();
+</script>

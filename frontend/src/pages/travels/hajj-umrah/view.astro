@@ -1,0 +1,91 @@
+---
+import PlatformLayout from '../../../layouts/PlatformLayout.astro';
+// BismiLLAH — static view shell (CF Pages zero-worker). The package slug is
+// read from window.location.pathname at RUNTIME; the package + its itineraries
+// are fetched live from the BirrStack pair backend.
+---
+
+<PlatformLayout title="Package - Minhaajulhudaa Travels" platform="travels">
+  <article class="container-app py-8 md:py-12 max-w-3xl">
+    <a href="/travels/hajj-umrah" class="text-sm font-medium mb-6 inline-flex items-center gap-1" style="color: var(--color-primary);">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      Back to Hajj &amp; Umrah
+    </a>
+    <div id="pkg-detail" aria-live="polite"></div>
+  </article>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, fmtMoney, renderMd, errorState, slugFromPath } from '../../../lib/api-fleet';
+
+  (async function load() {
+    const el = document.getElementById('pkg-detail') as HTMLDivElement;
+    el.innerHTML = '<div class="card p-10 text-center" style="color: var(--color-muted);">Loading package…</div>';
+    const slug = slugFromPath(/^\/travels\/hajj-umrah\/([^/]+)\/?$/);
+    if (!slug) {
+      el.innerHTML = errorState(new Error('Package not found.'));
+      return;
+    }
+    try {
+      const res = await apiGet<{ success: boolean; data: any }>('/api/travels/packages/' + encodeURIComponent(slug));
+      const p = res?.data;
+      if (!p) {
+        el.innerHTML = errorState(new Error('Package not found.'));
+        return;
+      }
+      document.title = (p.title || 'Package') + ' - Minhaajulhudaa Travels';
+      const bodyHtml = typeof p.content === 'string' ? await renderMd(p.content)
+        : typeof p.description === 'string' ? await renderMd(p.description) : '';
+      const base = Number(p.basePrice ?? p.price ?? 0);
+
+      let tiersHtml = '';
+      if (Array.isArray(p.tiers) && p.tiers.length) {
+        tiersHtml = `
+        <h2 class="text-xl font-bold mt-10 mb-4">Package Tiers</h2>
+        <div class="grid sm:grid-cols-2 gap-4">${p.tiers.map((t: any) => `
+          <div class="card p-5">
+            <h3 class="font-bold mb-1">${esc(t.name || t.tier)}</h3>
+            ${t.price ? `<p class="font-bold mb-2" style="color: var(--color-primary);">${fmtMoney(t.price)}</p>` : ''}
+            ${t.description || t.features ? `<p class="text-sm" style="color: var(--color-muted);">${esc(t.description || (Array.isArray(t.features) ? t.features.join(' · ') : ''))}</p>` : ''}
+          </div>`).join('')}</div>`;
+      }
+
+      let itineraryHtml = '';
+      try {
+        const itRes = await apiGet<{ success: boolean; data: any[] }>('/api/travels/itineraries?packageId=' + encodeURIComponent(p.id));
+        const items = itRes?.data ?? [];
+        if (items.length) {
+          itineraryHtml = `
+          <h2 class="text-xl font-bold mt-10 mb-4">Itinerary</h2>
+          <div class="space-y-3">${items.sort((a, b) => Number(a.day || a.order || 0) - Number(b.day || b.order || 0)).map((it) => `
+            <div class="card p-5">
+              <div class="flex items-center gap-3 mb-2">
+                <span class="badge badge-primary">Day ${esc(it.day ?? it.order ?? '—')}</span>
+                <h3 class="font-bold text-sm">${esc(it.title)}</h3>
+              </div>
+              ${it.description || it.content ? `<p class="text-sm" style="color: var(--color-muted);">${esc(it.description || it.content)}</p>` : ''}
+            </div>`).join('')}</div>`;
+        }
+      } catch { /* itinerary optional */ }
+
+      el.innerHTML = `
+        ${p.imageUrl ? `<img src="${esc(p.imageUrl)}" alt="${esc(p.title)}" class="w-full aspect-[16/9] object-cover rounded-2xl mb-6" />` : ''}
+        <div class="flex flex-wrap gap-2 mb-4">
+          ${p.type || p.category ? `<span class="badge badge-primary">${esc(p.type || p.category)}</span>` : ''}
+          ${p.duration ? `<span class="badge badge-accent">${esc(p.duration)}</span>` : ''}
+          ${p.location || p.destination ? `<span class="badge">${esc(p.location || p.destination)}</span>` : ''}
+        </div>
+        <h1 class="text-3xl md:text-4xl font-extrabold mb-2">${esc(p.title)}</h1>
+        <p class="text-2xl font-bold mb-6" style="color: var(--color-primary);">${base ? fmtMoney(base) : 'Ask for quote'}</p>
+        ${bodyHtml ? `<div class="prose max-w-none article-content">${bodyHtml}</div>` : ''}
+        ${tiersHtml}
+        ${itineraryHtml}
+        <div class="mt-10 card p-6 text-center" style="background: linear-gradient(135deg, rgb(5,179,77,0.08), rgb(242,185,28,0.08));">
+          <h3 class="font-bold mb-2">Reserve your place, in shaa Allah</h3>
+          <a href="/travels/book?package=${esc(p.slug)}" class="btn btn-primary">Book This Package</a>
+        </div>`;
+    } catch (err) {
+      el.innerHTML = errorState(err);
+    }
+  })();
+</script>

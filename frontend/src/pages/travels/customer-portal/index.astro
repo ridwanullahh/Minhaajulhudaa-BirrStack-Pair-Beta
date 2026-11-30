@@ -1,0 +1,84 @@
+---
+import PlatformLayout from '../../../layouts/PlatformLayout.astro';
+// BismiLLAH — customer portal (CF Pages zero-worker). Looks up a booking by
+// number/reference against the BirrStack pair backend.
+---
+
+<PlatformLayout title="Customer Portal - Minhaajulhudaa Travels" platform="travels">
+  <section class="container-app py-12">
+    <div class="max-w-2xl mx-auto">
+      <!-- Header -->
+      <div class="text-center mb-8">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="mx-auto mb-4" style="color: var(--color-primary);">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+          <circle cx="12" cy="7" r="4"/>
+        </svg>
+        <h1 class="text-3xl font-extrabold mb-2">Customer Portal</h1>
+        <p style="color: var(--color-muted);">Enter your booking number to view your journey details.</p>
+      </div>
+
+      <div class="card p-6 md:p-8 mb-8">
+        <form id="lookup-form" class="space-y-4" novalidate>
+          <div>
+            <label for="bookingRef" class="block text-sm font-medium mb-1.5">Booking Number / Reference *</label>
+            <input id="bookingRef" type="text" class="input" required placeholder="e.g. BK-2026-001" />
+          </div>
+          <button type="submit" id="lookup-btn" class="btn btn-primary w-full">Find My Booking</button>
+          <p id="lookup-error" class="hidden text-sm p-3 rounded-lg" style="background: rgb(220,38,38,0.1); color: #DC2626;"></p>
+        </form>
+      </div>
+
+      <div id="booking-result" aria-live="polite"></div>
+    </div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, fmtMoney, emptyState, errorState } from '../../../lib/api-fleet';
+
+  const form = document.getElementById('lookup-form') as HTMLFormElement;
+  const errEl = document.getElementById('lookup-error') as HTMLParagraphElement;
+  const resultEl = document.getElementById('booking-result') as HTMLDivElement;
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errEl.classList.add('hidden');
+    resultEl.innerHTML = '';
+
+    const ref = (document.getElementById('bookingRef') as HTMLInputElement).value.trim();
+    if (!ref) {
+      errEl.textContent = 'Enter your booking number.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+
+    resultEl.innerHTML = '<div class="card p-8 text-center text-sm" style="color: var(--color-muted);">Searching…</div>';
+    try {
+      // The pair backend exposes booking creation (POST /api/travels/book).
+      // Lookup is attempted via GET with reference params — if the backend
+      // does not support online lookup, an honest message is shown.
+      const res = await apiGet<{ success: boolean; data: any }>('/api/travels/book?reference=' + encodeURIComponent(ref) + '&bookingNumber=' + encodeURIComponent(ref));
+      const b = res?.data;
+      if (!b || (!b.bookingNumber && !b.reference)) {
+        resultEl.innerHTML = emptyState('Booking not found. Double-check the number or contact our travel team with your registered email.');
+        return;
+      }
+      resultEl.innerHTML = `
+      <div class="card p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg font-bold">Booking ${esc(b.bookingNumber || b.reference)}</h2>
+          <span class="badge badge-primary">${esc(b.status || 'pending')}</span>
+        </div>
+        <dl class="space-y-3 text-sm">
+          <div class="flex justify-between gap-4"><dt style="color: var(--color-muted);">Package</dt><dd class="font-medium text-right">${esc(b.packageTitle || b.packageSlug || '-')}</dd></div>
+          <div class="flex justify-between gap-4"><dt style="color: var(--color-muted);">Lead traveler</dt><dd class="font-medium text-right">${esc(b.customerName || '-')}</dd></div>
+          <div class="flex justify-between gap-4"><dt style="color: var(--color-muted);">Travelers</dt><dd class="font-medium text-right">${esc(b.travelerCount ?? '-')}</dd></div>
+          <div class="flex justify-between gap-4"><dt style="color: var(--color-muted);">Start date</dt><dd class="font-medium text-right">${esc(b.startDate || '-')}</dd></div>
+          <div class="flex justify-between gap-4"><dt style="color: var(--color-muted);">Total</dt><dd class="font-medium text-right">${b.totalAmount !== undefined ? fmtMoney(b.totalAmount) : '-'}</dd></div>
+        </dl>
+      </div>`;
+    } catch (err) {
+      resultEl.innerHTML = errorState(err);
+    }
+  });
+</script>

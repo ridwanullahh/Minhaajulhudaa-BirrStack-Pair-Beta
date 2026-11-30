@@ -1,0 +1,40 @@
+[
+  {
+    "title": "Arabic Alphabet Quiz",
+    "courseId": "introduction-to-nahwu",
+    "lessonId": 1,
+    "questions": [
+      {
+        "question": "How many letters are in the Arabic alphabet?",
+        "options": [
+          "26",
+          "28",
+          "29",
+          "30"
+        ],
+        "correctAnswer": 1
+      }
+    ],
+    "id": "school_quizzes_0_mt4mfnxs",
+    "slug": "arabic-alphabet-quiz"
+  },
+  {
+    "title": "Tajweed Basics Quiz",
+    "courseId": "tajweed-rules-comprehensive",
+    "lessonId": 1,
+    "questions": [
+      {
+        "question": "What does Tajweed mean?",
+        "options": [
+          "To recite quickly",
+          "To recite properly",
+          "To memorize",
+          "To translate"
+        ],
+        "correctAnswer": 1
+      }
+    ],
+    "id": "school_quizzes_1_mt4mfnxs",
+    "slug": "tajweed-basics-quiz"
+  }
+]

@@ -1,0 +1,118 @@
+---
+import PlatformLayout from '../../layouts/PlatformLayout.astro';
+// BismiLLAH — contact form (CF Pages zero-worker). Posts client-side to the
+// BirrStack pair backend POST /api/contact with platform 'travels'.
+---
+
+<PlatformLayout title="Contact - Minhaajulhudaa Travels" platform="travels">
+  <section class="container-app py-12 max-w-4xl">
+    <h1 class="text-3xl md:text-4xl font-extrabold mb-4">Contact Us</h1>
+    <p style="color: var(--color-muted);" class="mb-8">Have questions about our packages? We're here to help.</p>
+
+    <div class="grid md:grid-cols-3 gap-6 mb-8">
+      <div class="card p-6 text-center">
+        <div class="w-12 h-12 rounded-xl mx-auto mb-3 flex items-center justify-center" style="background: rgb(5,179,77,0.1);">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--color-primary);"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        </div>
+        <h3 class="font-bold text-sm mb-1">Visit Our Office</h3>
+        <p class="text-xs" style="color: var(--color-muted);">Travels &amp; Tours office</p>
+      </div>
+      <div class="card p-6 text-center">
+        <div class="w-12 h-12 rounded-xl mx-auto mb-3 flex items-center justify-center" style="background: rgb(242,185,28,0.15);">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--color-accent);"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        </div>
+        <h3 class="font-bold text-sm mb-1">Call Us</h3>
+        <p class="text-xs" style="color: var(--color-muted);">Office hours: Mon – Sat</p>
+      </div>
+      <div class="card p-6 text-center">
+        <div class="w-12 h-12 rounded-xl mx-auto mb-3 flex items-center justify-center" style="background: rgb(5,179,77,0.1);">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--color-primary);"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+        </div>
+        <h3 class="font-bold text-sm mb-1">Email Us</h3>
+        <p class="text-xs" style="color: var(--color-muted);">Via the form below</p>
+      </div>
+    </div>
+
+    <form id="contact-form" class="card p-6 md:p-8 space-y-5" novalidate>
+      <div class="grid md:grid-cols-2 gap-5">
+        <div>
+          <label for="name" class="block text-sm font-medium mb-1.5">Your Name *</label>
+          <input id="name" name="name" type="text" class="input" required placeholder="Full name" />
+        </div>
+        <div>
+          <label for="email" class="block text-sm font-medium mb-1.5">Email Address *</label>
+          <input id="email" name="email" type="email" class="input" required placeholder="you@example.com" />
+        </div>
+        <div>
+          <label for="phone" class="block text-sm font-medium mb-1.5">Phone (optional)</label>
+          <input id="phone" name="phone" type="tel" class="input" placeholder="+234…" />
+        </div>
+        <div>
+          <label for="subject" class="block text-sm font-medium mb-1.5">Subject *</label>
+          <input id="subject" name="subject" type="text" class="input" required placeholder="Package inquiry" />
+        </div>
+      </div>
+      <div>
+        <label for="message" class="block text-sm font-medium mb-1.5">Message *</label>
+        <textarea id="message" name="message" rows="5" class="input" required placeholder="How can we help?"></textarea>
+      </div>
+
+      <div id="form-error" class="hidden text-sm p-3 rounded-lg" style="background: rgb(220,38,38,0.1); color: #DC2626;"></div>
+      <div id="form-success" class="hidden text-sm p-3 rounded-lg" style="background: rgb(5,179,77,0.1); color: var(--color-primary);"></div>
+
+      <button type="submit" id="submit-btn" class="btn btn-primary w-full sm:w-auto">Send Message</button>
+      <p class="text-xs" style="color: var(--color-muted);">Fields marked * are required.</p>
+    </form>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiPost } from '../../lib/api-fleet';
+
+  const form = document.getElementById('contact-form') as HTMLFormElement;
+  const errEl = document.getElementById('form-error') as HTMLDivElement;
+  const okEl = document.getElementById('form-success') as HTMLDivElement;
+  const btn = document.getElementById('submit-btn') as HTMLButtonElement;
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errEl.classList.add('hidden');
+    okEl.classList.add('hidden');
+
+    const v = (id: string) => (document.getElementById(id) as HTMLInputElement).value.trim();
+    const payload = {
+      platform: 'travels',
+      name: v('name'),
+      email: v('email'),
+      phone: v('phone') || undefined,
+      subject: v('subject'),
+      message: v('message'),
+    };
+
+    const errors: string[] = [];
+    if (!payload.name) errors.push('Your name is required.');
+    if (!payload.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) errors.push('A valid email address is required.');
+    if (!payload.subject) errors.push('Subject is required.');
+    if (!payload.message) errors.push('Message is required.');
+    if (errors.length) {
+      errEl.textContent = errors.join(' ');
+      errEl.classList.remove('hidden');
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Sending…';
+    try {
+      await apiPost('/api/contact', payload, { auth: false });
+      okEl.textContent = 'Message sent — Jazakum Allahu Khairan! Our travel team will respond shortly, in shaa Allah.';
+      okEl.classList.remove('hidden');
+      form.reset();
+    } catch (err: any) {
+      errEl.textContent = err?.message || 'Could not send the message — please try again.';
+      errEl.classList.remove('hidden');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Send Message';
+    }
+  });
+</script>

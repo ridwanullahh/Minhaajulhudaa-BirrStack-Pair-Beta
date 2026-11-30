@@ -1,0 +1,48 @@
+[
+  {
+    "slug": "about",
+    "title": "About Minhaajulhudaa Islamic & Arabic School",
+    "content": [
+      {
+        "type": "hero",
+        "title": "About Us",
+        "subtitle": "Nurturing minds with Islamic knowledge and Arabic excellence"
+      },
+      {
+        "type": "text",
+        "body": "Minhaajulhudaa Islamic & Arabic School was established in 1444 AH (2021 CE) with a vision to provide authentic Islamic education and Arabic language mastery. Our curriculum is purely Islamic and Arabic studies, covering from foundational Tahdheeb to advanced Thanawiyyah level. We do not offer secular education - our focus is entirely on producing scholars of the Qur'an, Hadith, Fiqh, and Arabic language."
+      },
+      {
+        "type": "text",
+        "body": "Our school follows the traditional Madrasah system adapted for modern times, with structured progression from Tamheedy (Preparatory) through Ibtidaiyah (Elementary), Idadiyah (Intermediate), to Thanawiyyah (Secondary) levels. Each level builds upon the previous, ensuring a comprehensive understanding of Islamic sciences."
+      }
+    ],
+    "seoTitle": "About Minhaajulhudaa Islamic & Arabic School",
+    "seoDescription": "Authentic Islamic and Arabic education from Tamheedy to Thanawiyyah level.",
+    "status": "published",
+    "publishedAt": "2026-07-23T16:57:24.970Z",
+    "order": 1,
+    "id": "school_pages_0_mt4mfnxq"
+  },
+  {
+    "slug": "contact",
+    "title": "Contact Us",
+    "content": [
+      {
+        "type": "hero",
+        "title": "Get in Touch",
+        "subtitle": "We are here to serve the Ummah"
+      },
+      {
+        "type": "text",
+        "body": "Reach out to us for admissions, inquiries, or to schedule a visit to our school."
+      }
+    ],
+    "seoTitle": "Contact Minhaajulhudaa Islamic & Arabic School",
+    "seoDescription": "Contact information for Minhaajulhudaa School.",
+    "status": "published",
+    "publishedAt": "2026-07-23T16:57:24.970Z",
+    "order": 2,
+    "id": "school_pages_1_mt4mfnxq"
+  }
+]

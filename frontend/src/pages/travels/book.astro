@@ -1,0 +1,177 @@
+---
+import PlatformLayout from '../../layouts/PlatformLayout.astro';
+// BismiLLAH — booking form (CF Pages zero-worker). Package list hydrates live
+// from /api/travels/packages; the booking POSTs client-side to
+// /api/travels/book (travelerCount ≤ 50) and the bookingNumber is shown on
+// success. Total is computed live: basePrice × travelerCount.
+---
+
+<PlatformLayout title="Book a Package - Minhaajulhudaa Travels" platform="travels">
+  <section class="container-app py-12 max-w-3xl">
+    <h1 class="text-3xl md:text-4xl font-extrabold mb-4">Book Your Journey</h1>
+    <p style="color: var(--color-muted);" class="mb-8">Reserve your place on a Hajj, Umrah or tour package. Our team will confirm availability and next steps.</p>
+
+    <form id="booking-form" class="card p-6 md:p-8 space-y-5" novalidate>
+      <div>
+        <label for="packageSlug" class="block text-sm font-medium mb-1.5">Package *</label>
+        <select id="packageSlug" name="packageSlug" class="input" required>
+          <option value="">Loading packages…</option>
+        </select>
+        <p id="package-info" class="text-xs mt-2" style="color: var(--color-muted);"></p>
+      </div>
+      <div class="grid md:grid-cols-2 gap-5">
+        <div>
+          <label for="customerName" class="block text-sm font-medium mb-1.5">Lead Traveler Name *</label>
+          <input id="customerName" type="text" class="input" required placeholder="Full name" />
+        </div>
+        <div>
+          <label for="customerEmail" class="block text-sm font-medium mb-1.5">Email *</label>
+          <input id="customerEmail" type="email" class="input" required placeholder="you@example.com" />
+        </div>
+        <div>
+          <label for="customerPhone" class="block text-sm font-medium mb-1.5">Phone *</label>
+          <input id="customerPhone" type="tel" class="input" required placeholder="+234…" />
+        </div>
+        <div>
+          <label for="travelerCount" class="block text-sm font-medium mb-1.5">Number of Travelers * (max 50)</label>
+          <input id="travelerCount" type="number" min="1" max="50" step="1" class="input" value="1" required />
+        </div>
+        <div>
+          <label for="startDate" class="block text-sm font-medium mb-1.5">Preferred Start Date</label>
+          <input id="startDate" type="date" class="input" />
+        </div>
+        <div>
+          <label for="nationality" class="block text-sm font-medium mb-1.5">Nationality</label>
+          <input id="nationality" type="text" class="input" placeholder="e.g. Nigerian" />
+        </div>
+      </div>
+      <div>
+        <label for="specialRequests" class="block text-sm font-medium mb-1.5">Special Requests</label>
+        <textarea id="specialRequests" rows="3" class="input" placeholder="Room preferences, accessibility needs, etc. (optional)"></textarea>
+      </div>
+
+      <!-- Dynamic total -->
+      <div class="rounded-xl p-4 flex items-center justify-between" style="background: rgb(5,179,77,0.08);">
+        <span class="text-sm font-medium">Estimated Total</span>
+        <span id="booking-total" class="text-xl font-extrabold" style="color: var(--color-primary);">—</span>
+      </div>
+
+      <div id="form-error" class="hidden text-sm p-3 rounded-lg" style="background: rgb(220,38,38,0.1); color: #DC2626;"></div>
+      <button type="submit" id="submit-btn" class="btn btn-primary w-full">Confirm Booking</button>
+      <p class="text-xs" style="color: var(--color-muted);">Fields marked * are required. Final pricing is confirmed by our team.</p>
+    </form>
+
+    <div id="booking-success" class="hidden card p-8 mt-6 text-center" role="status">
+      <div class="w-14 h-14 rounded-full mx-auto mb-4 flex items-center justify-center" style="background: rgb(5,179,77,0.12);">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color: var(--color-primary);"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <h2 class="text-xl font-bold mb-2">Booking Received — Labbayk!</h2>
+      <p class="text-sm mb-1" style="color: var(--color-muted);">Booking number:</p>
+      <p id="booking-number" class="font-mono font-bold text-lg mb-4" style="color: var(--color-primary);"></p>
+      <p id="booking-note" class="text-sm" style="color: var(--color-muted);">Keep this number safe — our travel team will contact you to confirm payment and documents.</p>
+    </div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, apiPost, esc, fmtMoney } from '../../lib/api-fleet';
+
+  let packages: any[] = [];
+
+  function selectedPackage(): any {
+    const slug = (document.getElementById('packageSlug') as HTMLSelectElement).value;
+    return packages.find((p) => p.slug === slug) || null;
+  }
+
+  function updateTotal() {
+    const p = selectedPackage();
+    const count = Number((document.getElementById('travelerCount') as HTMLInputElement).value) || 0;
+    const el = document.getElementById('booking-total')!;
+    const info = document.getElementById('package-info')!;
+    if (p) {
+      const base = Number(p.basePrice ?? p.price ?? 0);
+      el.textContent = base ? fmtMoney(base * Math.max(1, count)) : 'Quote on request';
+      info.textContent = [p.duration, p.location || p.destination].filter(Boolean).join(' · ');
+    } else {
+      el.textContent = '—';
+      info.textContent = '';
+    }
+  }
+
+  (async function loadPackages() {
+    const select = document.getElementById('packageSlug') as HTMLSelectElement;
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/travels/packages');
+      packages = res.data ?? [];
+      select.innerHTML = '<option value="">Select a package…</option>' +
+        packages.map((p) => `<option value="${esc(p.slug)}">${esc(p.title)}${p.basePrice ? ' — ' + fmtMoney(p.basePrice) : ''}</option>`).join('');
+    } catch {
+      select.innerHTML = '<option value="">Package list unavailable — please contact us directly</option>';
+    }
+    // URL preset: /travels/book?package=<slug>
+    try {
+      const preset = new URLSearchParams(window.location.search).get('package');
+      if (preset && packages.some((p) => p.slug === preset)) select.value = preset;
+    } catch { /* ignore */ }
+    updateTotal();
+  })();
+
+  (document.getElementById('packageSlug') as HTMLSelectElement).addEventListener('change', updateTotal);
+  (document.getElementById('travelerCount') as HTMLInputElement).addEventListener('input', updateTotal);
+
+  const form = document.getElementById('booking-form') as HTMLFormElement;
+  const errEl = document.getElementById('form-error') as HTMLDivElement;
+  const okEl = document.getElementById('booking-success') as HTMLDivElement;
+  const btn = document.getElementById('submit-btn') as HTMLButtonElement;
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errEl.classList.add('hidden');
+    okEl.classList.add('hidden');
+
+    const v = (id: string) => (document.getElementById(id) as HTMLInputElement).value.trim();
+    const count = Number(v('travelerCount'));
+    const payload: Record<string, unknown> = {
+      packageSlug: v('packageSlug'),
+      travelerCount: count,
+      customerName: v('customerName'),
+      customerEmail: v('customerEmail'),
+      customerPhone: v('customerPhone'),
+      startDate: v('startDate') || undefined,
+      nationality: v('nationality') || undefined,
+      specialRequests: (document.getElementById('specialRequests') as HTMLTextAreaElement).value.trim() || undefined,
+    };
+
+    const errors: string[] = [];
+    if (!payload.packageSlug) errors.push('Select a package.');
+    if (!payload.customerName) errors.push('Lead traveler name is required.');
+    if (!payload.customerEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(payload.customerEmail))) errors.push('A valid email address is required.');
+    if (!payload.customerPhone) errors.push('Phone is required.');
+    if (!count || count < 1) errors.push('Traveler count must be at least 1.');
+    if (count > 50) errors.push('Traveler count cannot exceed 50 — contact us for large groups.');
+    if (errors.length) {
+      errEl.textContent = errors.join(' ');
+      errEl.classList.remove('hidden');
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Submitting booking…';
+    try {
+      const res = await apiPost<{ success: boolean; data?: any; bookingNumber?: string; error?: string }>(
+        '/api/travels/book', payload, { auth: false });
+      const data = res?.data ?? {};
+      const bookingNumber = data?.bookingNumber || res?.bookingNumber || data?.reference || data?.id || '';
+      form.classList.add('hidden');
+      document.getElementById('booking-number')!.textContent = bookingNumber ? String(bookingNumber) : 'Check your email';
+      okEl.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err: any) {
+      errEl.textContent = err?.message || 'Booking failed — please try again.';
+      errEl.classList.remove('hidden');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Confirm Booking';
+    }
+  });
+</script>

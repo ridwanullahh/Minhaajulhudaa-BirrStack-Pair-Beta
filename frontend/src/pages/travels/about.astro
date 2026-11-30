@@ -1,0 +1,54 @@
+---
+import PlatformLayout from '../../layouts/PlatformLayout.astro';
+// BismiLLAH — travels about (CF Pages zero-worker). Page body hydrates live
+// from the BirrStack pair backend.
+---
+
+<PlatformLayout title="About - Minhaajulhudaa Travels" platform="travels">
+  <section class="container-app py-12">
+    <div class="max-w-4xl">
+      <span class="badge badge-accent mb-4">About Us</span>
+      <h1 class="text-3xl md:text-5xl font-extrabold mb-6">About Minhaajulhudaa Travels</h1>
+      <p class="text-lg mb-8" style="color: var(--color-muted);">
+        Licensed travel service dedicated to Hajj, Umrah and Islamic heritage tours — handled with care and amanah.
+      </p>
+    </div>
+  </section>
+
+  <section class="container-app pb-16">
+    <div id="about-page-content" class="prose max-w-4xl" style="color: var(--color-muted);"></div>
+  </section>
+
+  <section class="container-app pb-16">
+    <div class="grid md:grid-cols-3 gap-6">
+      <div class="card p-6 text-center">
+        <h3 class="font-bold mb-2" style="color: var(--color-primary);">Licensed &amp; Registered</h3>
+        <p class="text-sm" style="color: var(--color-muted);">Fully documented travel operations with trusted partners in Makkah and Madinah.</p>
+      </div>
+      <div class="card p-6 text-center">
+        <h3 class="font-bold mb-2" style="color: var(--color-primary);">Experienced Guides</h3>
+        <p class="text-sm" style="color: var(--color-muted);">Scholarly guides accompany every group for rituals and visits.</p>
+      </div>
+      <div class="card p-6 text-center">
+        <h3 class="font-bold mb-2" style="color: var(--color-primary);">Transparent Pricing</h3>
+        <p class="text-sm" style="color: var(--color-muted);">No hidden fees — what you see is what you pay, in shaa Allah.</p>
+      </div>
+    </div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, renderMd } from '../../lib/api-fleet';
+
+  (async function loadPageContent() {
+    const el = document.getElementById('about-page-content')!;
+    try {
+      const res = await apiGet<{ success: boolean; data: any }>('/api/travels/pages/about');
+      const page = res?.data;
+      if (page?.content) {
+        const md = typeof page.content === 'string' ? page.content : JSON.stringify(page.content);
+        el.innerHTML = await renderMd(md);
+      }
+    } catch { /* optional body — static copy above remains */ }
+  })();
+</script>

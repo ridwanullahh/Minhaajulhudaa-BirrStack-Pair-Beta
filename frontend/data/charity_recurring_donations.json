@@ -1,0 +1,28 @@
+[
+  {
+    "donorEmail": "fatima.bello@example.com",
+    "donorName": "Fatima Bello",
+    "amount": 25000,
+    "currency": "NGN",
+    "frequency": "monthly",
+    "category": "sadaqah",
+    "nextChargeDate": "2026-09-16T16:57:24.970Z",
+    "status": "active",
+    "startedAt": "2026-03-25T16:57:24.970Z",
+    "totalCharged": 175000,
+    "id": "charity_recurring_donations_0_mt4mfnxv"
+  },
+  {
+    "donorEmail": "abdullah.o@example.com",
+    "donorName": "Abdullah Okafor",
+    "amount": 150000,
+    "currency": "NGN",
+    "frequency": "monthly",
+    "category": "zakaat",
+    "nextChargeDate": "2026-09-11T16:57:24.970Z",
+    "status": "active",
+    "startedAt": "2026-02-23T16:57:24.970Z",
+    "totalCharged": 450000,
+    "id": "charity_recurring_donations_1_mt4mfnxv"
+  }
+]

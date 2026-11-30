@@ -1,0 +1,51 @@
+---
+import PlatformLayout from '../../../layouts/PlatformLayout.astro';
+// BismiLLAH — wiki index (CF Pages zero-worker). Hydrates live from
+// /api/school/wiki on the BirrStack pair backend.
+---
+
+<PlatformLayout title="Wiki - Minhaajulhudaa School" platform="school">
+  <section class="container-app py-12">
+    <h1 class="text-3xl md:text-4xl font-extrabold mb-4">Knowledge Wiki</h1>
+    <p style="color: var(--color-muted);" class="mb-8">Reference articles, guides and handbooks for students and parents.</p>
+
+    <input id="wiki-search" type="text" class="input max-w-md mb-8" placeholder="Search articles…" />
+    <div id="wiki-list" class="grid grid-cols-1 md:grid-cols-3 gap-6" aria-live="polite"></div>
+    <div id="wiki-fb" class="mt-6"></div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, skeletonCards, emptyState, errorState } from '../../../lib/api-fleet';
+
+  let all: any[] = [];
+  const searchEl = document.getElementById('wiki-search') as HTMLInputElement;
+
+  function render() {
+    const q = (searchEl.value || '').trim().toLowerCase();
+    const list = q ? all.filter((a) => [a.title, a.category, a.excerpt].some((v) => String(v ?? '').toLowerCase().includes(q))) : all;
+    const el = document.getElementById('wiki-list')!;
+    el.innerHTML = list.map((a) => `
+      <a href="/school/wiki/${esc(a.slug || a.id)}" class="card card-hover p-6 block">
+        ${a.category ? `<span class="badge badge-primary mb-3 inline-block">${esc(a.category)}</span>` : ''}
+        <h2 class="font-bold mb-2">${esc(a.title)}</h2>
+        ${a.excerpt ? `<p class="text-sm line-clamp-3" style="color: var(--color-muted);">${esc(a.excerpt)}</p>` : ''}
+      </a>`).join('');
+    document.getElementById('wiki-fb')!.innerHTML = list.length ? '' : emptyState(q ? 'No articles match your search.' : 'No wiki articles published yet.');
+  }
+
+  (async function load() {
+    const el = document.getElementById('wiki-list')!;
+    el.innerHTML = skeletonCards(6);
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/school/wiki');
+      all = res.data ?? [];
+      render();
+    } catch (err) {
+      el.innerHTML = '';
+      (document.getElementById('wiki-fb') as HTMLElement).innerHTML = errorState(err);
+    }
+  })();
+
+  searchEl?.addEventListener('input', render);
+</script>

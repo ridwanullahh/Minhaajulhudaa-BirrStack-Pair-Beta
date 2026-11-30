@@ -1,0 +1,77 @@
+[
+  {
+    "title": "Tafsir of Juz Amma - Weekly Halaqah",
+    "description": "Weekly halaqah exploring the meanings and lessons from the short surahs of the Qur'an.",
+    "category": "halaqah",
+    "startDate": "2026-08-24T16:57:24.970Z",
+    "endDate": "2026-08-24T16:57:24.970Z",
+    "location": "Main Prayer Hall",
+    "speaker": "Imam Yusuf Olatunji",
+    "imageUrl": "/images/patterns/mosque.svg",
+    "isRecurring": true,
+    "recurrencePattern": "weekly-tuesday",
+    "id": "masjid_events_0_mt4mfnxu",
+    "slug": "tafsir-of-juz-amma-weekly-halaqah"
+  },
+  {
+    "title": "Jumu'ah Khutbah",
+    "description": "Weekly Jumu'ah prayer and khutbah. The khutbah topic this week: \"The Importance of Brotherhood in Islam\".",
+    "category": "khutbah",
+    "startDate": "2026-08-25T16:57:24.970Z",
+    "endDate": "2026-08-25T16:57:24.970Z",
+    "location": "Main Prayer Hall",
+    "speaker": "Imam Yusuf Olatunji",
+    "isRecurring": true,
+    "recurrencePattern": "weekly-friday",
+    "id": "masjid_events_1_mt4mfnxu",
+    "slug": "jumuah-khutbah"
+  },
+  {
+    "title": "Youth Islamic Studies Class",
+    "description": "Interactive Islamic studies class for youth aged 12-18. Topics include Aqeedah, Fiqh, and Seerah.",
+    "category": "youth",
+    "startDate": "2026-08-26T16:57:24.970Z",
+    "endDate": "2026-08-26T16:57:24.970Z",
+    "location": "Classroom 1",
+    "speaker": "Ustadh Abdullah Okafor",
+    "isRecurring": true,
+    "recurrencePattern": "weekly-saturday",
+    "id": "masjid_events_2_mt4mfnxu",
+    "slug": "youth-islamic-studies-class"
+  },
+  {
+    "title": " sisters' Tajweed Workshop",
+    "description": "Special Tajweed workshop for sisters. Learn to recite the Qur'an with proper pronunciation.",
+    "category": "special",
+    "startDate": "2026-08-29T16:57:24.970Z",
+    "endDate": "2026-08-29T16:57:24.970Z",
+    "location": "Sisters' Section",
+    "speaker": "Mrs. Khadijah Suleiman",
+    "imageUrl": "/images/patterns/mosque.svg",
+    "id": "masjid_events_3_mt4mfnxu",
+    "slug": "sisters-tajweed-workshop"
+  },
+  {
+    "title": "Community Iftar (Monthly)",
+    "description": "Monthly community Iftar bringing together brothers and sisters for breaking fast and spiritual reflections.",
+    "category": "special",
+    "startDate": "2026-09-01T16:57:24.970Z",
+    "endDate": "2026-09-01T16:57:24.970Z",
+    "location": "Masjid Courtyard",
+    "imageUrl": "/images/patterns/mosque.svg",
+    "id": "masjid_events_4_mt4mfnxu",
+    "slug": "community-iftar-monthly"
+  },
+  {
+    "title": "Eid al-Fitr Prayer",
+    "description": "Eid prayer and celebration. Takbeerat begin 15 minutes before prayer time.",
+    "category": "eid",
+    "startDate": "2026-09-21T16:57:24.970Z",
+    "endDate": "2026-09-21T16:57:24.970Z",
+    "location": "Main Prayer Hall",
+    "speaker": "Imam Yusuf Olatunji",
+    "imageUrl": "/images/patterns/mosque.svg",
+    "id": "masjid_events_5_mt4mfnxu",
+    "slug": "eid-al-fitr-prayer"
+  }
+]

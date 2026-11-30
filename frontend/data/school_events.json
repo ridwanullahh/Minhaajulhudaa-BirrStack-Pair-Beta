@@ -1,0 +1,74 @@
+[
+  {
+    "slug": "hifz-graduation-1447",
+    "title": "Hifz Graduation Ceremony 1447 AH",
+    "description": "Celebrating the completion of Qur'an memorization by our students.",
+    "category": "ceremony",
+    "startDate": "2026-09-21T16:57:24.970Z",
+    "endDate": "2026-09-21T16:57:24.970Z",
+    "location": "School Mosque",
+    "speaker": "Ustadh Abdurrahman Adeyemi",
+    "schedule": "10:00 AM - 1:00 PM",
+    "id": "school_events_0_mt4mfnxs"
+  },
+  {
+    "slug": "arabic-poetry-competition",
+    "title": "Annual Arabic Poetry Competition",
+    "description": "Students showcase their Arabic poetry recitation skills.",
+    "category": "competition",
+    "startDate": "2026-10-06T16:57:24.970Z",
+    "endDate": "2026-10-06T16:57:24.970Z",
+    "location": "School Hall",
+    "speaker": "Mrs. Khadijah Suleiman",
+    "schedule": "9:00 AM - 12:00 PM",
+    "id": "school_events_1_mt4mfnxs"
+  },
+  {
+    "slug": "parent-teacher-meeting",
+    "title": "Parent-Teacher Meeting",
+    "description": "Termly meeting to discuss student progress.",
+    "category": "meeting",
+    "startDate": "2026-09-05T16:57:24.970Z",
+    "endDate": "2026-09-05T16:57:24.970Z",
+    "location": "School Hall",
+    "speaker": "Ustadh Abdurrahman Adeyemi",
+    "schedule": "10:00 AM - 1:00 PM",
+    "id": "school_events_2_mt4mfnxs"
+  },
+  {
+    "slug": "quran-competition-annual",
+    "title": "Annual Qur'an Recitation Competition",
+    "description": "Inter-class Qur'an recitation competition with prizes.",
+    "category": "competition",
+    "startDate": "2026-10-21T16:57:24.970Z",
+    "endDate": "2026-10-21T16:57:24.970Z",
+    "location": "School Mosque",
+    "speaker": "Ustadh Yusuf Olatunji",
+    "schedule": "9:00 AM - 2:00 PM",
+    "id": "school_events_3_mt4mfnxs"
+  },
+  {
+    "slug": "hadith-memorization-contest",
+    "title": "Hadith Memorization Contest",
+    "description": "Students compete in memorizing the Forty Hadith of Imam Nawawi.",
+    "category": "competition",
+    "startDate": "2026-11-05T16:57:24.970Z",
+    "endDate": "2026-11-05T16:57:24.970Z",
+    "location": "School Hall",
+    "speaker": "Ustadh Abdurrahman Adeyemi",
+    "schedule": "10:00 AM - 12:00 PM",
+    "id": "school_events_4_mt4mfnxs"
+  },
+  {
+    "slug": "open-day-1447",
+    "title": "Open Day for Prospective Parents",
+    "description": "Tour our facilities and learn about our Islamic and Arabic studies programs.",
+    "category": "open-day",
+    "startDate": "2026-11-20T16:57:24.970Z",
+    "endDate": "2026-11-20T16:57:24.970Z",
+    "location": "School Campus",
+    "speaker": "Mrs. Maryam Disu",
+    "schedule": "10:00 AM - 3:00 PM",
+    "id": "school_events_5_mt4mfnxs"
+  }
+]

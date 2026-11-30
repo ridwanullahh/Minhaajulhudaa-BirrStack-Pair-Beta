@@ -1,0 +1,50 @@
+---
+import PlatformLayout from '../../../layouts/PlatformLayout.astro';
+// BismiLLAH — static view shell (CF Pages zero-worker). The slug is read from
+// window.location.pathname at RUNTIME and the audio is fetched live from
+// /api/masjid/audios/:identifier on the BirrStack pair backend.
+---
+
+<PlatformLayout title="Audio - Minhaajulhudaa Masjid" platform="masjid">
+  <article class="container-app py-8 md:py-12 max-w-3xl">
+    <a href="/masjid/audios" class="text-sm font-medium mb-6 inline-flex items-center gap-1" style="color: var(--color-primary);">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      Back to Audio Library
+    </a>
+    <div id="audio-detail" aria-live="polite"></div>
+  </article>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, renderMd, errorState, slugFromPath } from '../../../lib/api-fleet';
+
+  (async function load() {
+    const el = document.getElementById('audio-detail') as HTMLDivElement;
+    el.innerHTML = '<div class="card p-10 text-center" style="color: var(--color-muted);">Loading audio…</div>';
+    const slug = slugFromPath(/^\/masjid\/audios\/([^/]+)\/?$/);
+    if (!slug) {
+      el.innerHTML = errorState(new Error('Audio not found.'));
+      return;
+    }
+    try {
+      const res = await apiGet<{ success: boolean; data: any }>('/api/masjid/audios/' + encodeURIComponent(slug));
+      const a = res?.data;
+      if (!a) {
+        el.innerHTML = errorState(new Error('Audio not found.'));
+        return;
+      }
+      document.title = (a.title || 'Audio') + ' - Minhaajulhudaa Masjid';
+      const bodyHtml = typeof a.content === 'string' ? await renderMd(a.content)
+        : typeof a.description === 'string' ? await renderMd(a.description) : '';
+      const url = a.audioUrl || a.fileUrl || '';
+      el.innerHTML = `
+        <span class="badge badge-accent mb-3">${esc(a.category || a.type || 'Audio')}</span>
+        <h1 class="text-3xl md:text-4xl font-extrabold mb-2">${esc(a.title)}</h1>
+        ${a.speaker || a.reciter ? `<p class="text-sm mb-6" style="color: var(--color-muted);">by ${esc(a.speaker || a.reciter)}</p>` : ''}
+        ${url ? `<audio controls preload="metadata" class="w-full mb-6"><source src="${esc(url)}" /></audio>` : ''}
+        ${bodyHtml ? `<div class="prose max-w-none article-content">${bodyHtml}</div>` : ''}`;
+    } catch (err) {
+      el.innerHTML = errorState(err);
+    }
+  })();
+</script>

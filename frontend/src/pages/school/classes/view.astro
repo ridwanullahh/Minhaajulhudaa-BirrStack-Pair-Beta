@@ -1,0 +1,59 @@
+---
+import PlatformLayout from '../../../layouts/PlatformLayout.astro';
+// BismiLLAH — static view shell (CF Pages zero-worker). The slug is read from
+// window.location.pathname at RUNTIME and the class is fetched live from
+// /api/school/classes/:identifier on the BirrStack pair backend.
+---
+
+<PlatformLayout title="Class - Minhaajulhudaa School" platform="school">
+  <article class="container-app py-8 md:py-12 max-w-3xl">
+    <a href="/school/classes" class="text-sm font-medium mb-6 inline-flex items-center gap-1" style="color: var(--color-primary);">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      Back to Classes
+    </a>
+    <div id="class-detail" aria-live="polite"></div>
+  </article>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, renderMd, errorState, slugFromPath } from '../../../lib/api-fleet';
+
+  (async function load() {
+    const el = document.getElementById('class-detail') as HTMLDivElement;
+    el.innerHTML = '<div class="card p-10 text-center" style="color: var(--color-muted);">Loading class…</div>';
+    const slug = slugFromPath(/^\/school\/classes\/([^/]+)\/?$/);
+    if (!slug) {
+      el.innerHTML = errorState(new Error('Class not found.'));
+      return;
+    }
+    try {
+      const res = await apiGet<{ success: boolean; data: any }>('/api/school/classes/' + encodeURIComponent(slug));
+      const c = res?.data;
+      if (!c) {
+        el.innerHTML = errorState(new Error('Class not found.'));
+        return;
+      }
+      document.title = (c.name || 'Class') + ' - Minhaajulhudaa School';
+      const cur = Number(c.currentEnrollment ?? 0);
+      const cap = Number(c.capacity ?? 30);
+      const bodyHtml = typeof c.content === 'string' ? await renderMd(c.content)
+        : typeof c.description === 'string' ? await renderMd(c.description) : '';
+      el.innerHTML = `
+        <span class="badge badge-accent mb-3">${esc(c.level || 'Class')}</span>
+        <h1 class="text-3xl md:text-4xl font-extrabold mb-4">${esc(c.name)}</h1>
+        <div class="grid sm:grid-cols-2 gap-3 text-sm mb-6 card p-6">
+          ${c.teacherName ? `<div><span style="color: var(--color-muted);">Teacher:</span> <span class="font-medium">${esc(c.teacherName)}</span></div>` : ''}
+          ${c.schedule ? `<div><span style="color: var(--color-muted);">Schedule:</span> <span class="font-medium">${esc(c.schedule)}</span></div>` : ''}
+          ${c.room ? `<div><span style="color: var(--color-muted);">Room:</span> <span class="font-medium">${esc(c.room)}</span></div>` : ''}
+          <div><span style="color: var(--color-muted);">Enrollment:</span> <span class="font-medium">${cur}/${cap}</span></div>
+        </div>
+        ${bodyHtml ? `<div class="prose max-w-none article-content">${bodyHtml}</div>` : ''}
+        <div class="mt-8 card p-6 text-center" style="background: linear-gradient(135deg, rgb(5,179,77,0.08), rgb(242,185,28,0.08));">
+          <h3 class="font-bold mb-2">Interested in this class?</h3>
+          <a href="/school/admission" class="btn btn-primary">Apply for Admission</a>
+        </div>`;
+    } catch (err) {
+      el.innerHTML = errorState(err);
+    }
+  })();
+</script>

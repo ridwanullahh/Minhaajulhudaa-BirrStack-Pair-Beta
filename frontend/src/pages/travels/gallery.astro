@@ -1,0 +1,52 @@
+---
+import PlatformLayout from '../../layouts/PlatformLayout.astro';
+// BismiLLAH — travels gallery (CF Pages zero-worker). Hydrates live from
+// /api/travels/gallery on the BirrStack pair backend.
+---
+
+<PlatformLayout title="Gallery - Minhaajulhudaa Travels" platform="travels">
+  <section class="container-app py-12">
+    <h1 class="text-3xl md:text-4xl font-extrabold mb-4">Travel Gallery</h1>
+    <p style="color: var(--color-muted);" class="mb-8">Moments from past Hajj, Umrah and tour groups.</p>
+
+    <div id="gallery-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4" aria-live="polite"></div>
+    <div id="gallery-fb" class="mt-6"></div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, skeletonCards, emptyState, errorState } from '../../lib/api-fleet';
+
+  (async function load() {
+    const el = document.getElementById('gallery-grid')!;
+    const fb = document.getElementById('gallery-fb')!;
+    el.innerHTML = skeletonCards(8);
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/travels/gallery');
+      const albums = res.data ?? [];
+      if (!albums.length) {
+        el.innerHTML = '';
+        fb.innerHTML = emptyState('No photos published yet.');
+        return;
+      }
+      el.innerHTML = albums.map((album) => {
+        const cover = album.coverImageUrl || (Array.isArray(album.images) && album.images[0]) || album.imageUrl || '';
+        const count = Array.isArray(album.images) ? album.images.length : (album.imageCount ?? '');
+        return `
+        <a href="${cover ? esc(cover) : '#'}" target="_blank" rel="noopener noreferrer" class="card card-hover overflow-hidden block group">
+          <div class="aspect-[4/3] bg-[rgb(5,179,77,0.08)]">
+            ${cover ? `<img src="${esc(cover)}" alt="${esc(album.title || 'Album')}" class="w-full h-full object-cover group-hover:scale-105 transition-transform" loading="lazy" />` : ''}
+          </div>
+          <div class="p-3">
+            <h3 class="font-semibold text-sm line-clamp-1">${esc(album.title || album.name || 'Album')}</h3>
+            ${count !== '' ? `<p class="text-xs mt-1" style="color: var(--color-muted);">${esc(count)} photos</p>` : ''}
+          </div>
+        </a>`;
+      }).join('');
+      fb.innerHTML = '';
+    } catch (err) {
+      el.innerHTML = '';
+      fb.innerHTML = errorState(err);
+    }
+  })();
+</script>

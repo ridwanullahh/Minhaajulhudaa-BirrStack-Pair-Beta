@@ -1,0 +1,109 @@
+[
+  {
+    "email": "muhammad.ali@example.com",
+    "name": "Muhammad Ali",
+    "phone": "+2348031111111",
+    "address": "12 Allen Avenue, Ikeja, Lagos",
+    "dateOfBirth": "1980-05-15",
+    "gender": "male",
+    "nationality": "Nigerian",
+    "passportNumber": "A12345678",
+    "passportExpiry": "2028-05-14",
+    "totalBookings": 2,
+    "totalSpent": 4500000,
+    "firstBookingAt": "2026-02-23T16:57:24.971Z",
+    "lastBookingAt": "2026-08-17T16:57:24.971Z",
+    "tags": [
+      "repeat-customer"
+    ],
+    "notes": "Prefers standard packages",
+    "id": "travels_customers_0_mt4mfnxx",
+    "slug": "muhammad-ali"
+  },
+  {
+    "email": "ibrahim.s@example.com",
+    "name": "Ibrahim Suleiman",
+    "phone": "+2348032222222",
+    "address": "5 Adeniyi Jones, Ikeja, Lagos",
+    "dateOfBirth": "1975-08-20",
+    "gender": "male",
+    "nationality": "Nigerian",
+    "passportNumber": "B23456789",
+    "passportExpiry": "2027-08-19",
+    "totalBookings": 3,
+    "totalSpent": 12000000,
+    "firstBookingAt": "2025-08-22T16:57:24.971Z",
+    "lastBookingAt": "2026-08-15T16:57:24.971Z",
+    "tags": [
+      "vip",
+      "repeat-customer"
+    ],
+    "notes": "Prefers deluxe packages",
+    "id": "travels_customers_1_mt4mfnxx",
+    "slug": "ibrahim-suleiman"
+  },
+  {
+    "email": "abdullah.o@example.com",
+    "name": "Abdullah Okafor",
+    "phone": "+2348033333333",
+    "address": "31 Thompson Avenue, Ikoyi, Lagos",
+    "dateOfBirth": "1985-11-05",
+    "gender": "male",
+    "nationality": "Nigerian",
+    "passportNumber": "C34567890",
+    "passportExpiry": "2029-11-04",
+    "totalBookings": 1,
+    "totalSpent": 7500000,
+    "firstBookingAt": "2026-08-20T16:57:24.971Z",
+    "lastBookingAt": "2026-08-20T16:57:24.971Z",
+    "tags": [
+      "family-booking"
+    ],
+    "notes": "First-time customer with family",
+    "id": "travels_customers_2_mt4mfnxx",
+    "slug": "abdullah-okafor"
+  },
+  {
+    "email": "yusuf.b@example.com",
+    "name": "Yusuf Bello",
+    "phone": "+2348034444444",
+    "address": "23 Bourdillon Road, Ikoyi, Lagos",
+    "dateOfBirth": "1978-12-10",
+    "gender": "male",
+    "nationality": "Nigerian",
+    "passportNumber": "D45678901",
+    "passportExpiry": "2028-12-09",
+    "totalBookings": 2,
+    "totalSpent": 2500000,
+    "firstBookingAt": "2026-05-24T16:57:24.971Z",
+    "lastBookingAt": "2026-08-12T16:57:24.971Z",
+    "tags": [
+      "repeat-customer"
+    ],
+    "notes": "Interested in international tours",
+    "id": "travels_customers_3_mt4mfnxx",
+    "slug": "yusuf-bello"
+  },
+  {
+    "email": "garba.s@example.com",
+    "name": "Garba Sani",
+    "phone": "+2348035555555",
+    "address": "15 Cameroun Road, Ikoyi, Lagos",
+    "dateOfBirth": "1965-09-15",
+    "gender": "male",
+    "nationality": "Nigerian",
+    "passportNumber": "E56789012",
+    "passportExpiry": "2027-09-14",
+    "totalBookings": 5,
+    "totalSpent": 35000000,
+    "firstBookingAt": "2025-04-09T16:57:24.971Z",
+    "lastBookingAt": "2026-08-19T16:57:24.971Z",
+    "tags": [
+      "vip",
+      "frequent-traveler"
+    ],
+    "notes": "Always books VIP packages",
+    "id": "travels_customers_4_mt4mfnxx",
+    "slug": "garba-sani"
+  }
+]

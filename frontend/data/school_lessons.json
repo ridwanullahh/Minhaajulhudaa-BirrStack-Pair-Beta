@@ -1,0 +1,82 @@
+[
+  {
+    "title": "Introduction to Arabic Alphabet",
+    "courseId": "introduction-to-nahwu",
+    "duration": "45 min",
+    "type": "video",
+    "order": 1,
+    "isFree": true,
+    "id": "school_lessons_0_mt4mfnxs",
+    "slug": "introduction-to-arabic-alphabet"
+  },
+  {
+    "title": "Types of Words in Arabic (Ism, Fi'l, Harf)",
+    "courseId": "introduction-to-nahwu",
+    "duration": "60 min",
+    "type": "video",
+    "order": 2,
+    "isFree": false,
+    "id": "school_lessons_1_mt4mfnxs",
+    "slug": "types-of-words-in-arabic-ism-fil-harf"
+  },
+  {
+    "title": "I'rab (Noun Cases)",
+    "courseId": "introduction-to-nahwu",
+    "duration": "50 min",
+    "type": "video",
+    "order": 3,
+    "isFree": false,
+    "id": "school_lessons_2_mt4mfnxs",
+    "slug": "irab-noun-cases"
+  },
+  {
+    "title": "Makharij (Articulation Points)",
+    "courseId": "tajweed-rules-comprehensive",
+    "duration": "40 min",
+    "type": "video",
+    "order": 1,
+    "isFree": true,
+    "id": "school_lessons_3_mt4mfnxs",
+    "slug": "makharij-articulation-points"
+  },
+  {
+    "title": "Sifat (Characteristics of Letters)",
+    "courseId": "tajweed-rules-comprehensive",
+    "duration": "55 min",
+    "type": "video",
+    "order": 2,
+    "isFree": false,
+    "id": "school_lessons_4_mt4mfnxs",
+    "slug": "sifat-characteristics-of-letters"
+  },
+  {
+    "title": "Rules of Noon Sakinah",
+    "courseId": "tajweed-rules-comprehensive",
+    "duration": "45 min",
+    "type": "video",
+    "order": 3,
+    "isFree": false,
+    "id": "school_lessons_5_mt4mfnxs",
+    "slug": "rules-of-noon-sakinah"
+  },
+  {
+    "title": "Conditions of Salah",
+    "courseId": "fiqh-of-salah",
+    "duration": "40 min",
+    "type": "video",
+    "order": 1,
+    "isFree": true,
+    "id": "school_lessons_6_mt4mfnxs",
+    "slug": "conditions-of-salah"
+  },
+  {
+    "title": "Pillars of Salah",
+    "courseId": "fiqh-of-salah",
+    "duration": "50 min",
+    "type": "video",
+    "order": 2,
+    "isFree": false,
+    "id": "school_lessons_7_mt4mfnxs",
+    "slug": "pillars-of-salah"
+  }
+]

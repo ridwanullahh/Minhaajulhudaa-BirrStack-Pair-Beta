@@ -1,0 +1,62 @@
+[
+  {
+    "applicationId": "MHS-APP/1447/001",
+    "studentFirstName": "Abdullah",
+    "studentLastName": "Muhammad",
+    "studentDateOfBirth": "2018-03-15",
+    "studentGender": "male",
+    "appliedClass": "Tamheedy",
+    "guardianName": "Muhammad Ali",
+    "guardianPhone": "+2348031111111",
+    "guardianEmail": "muhammad.ali@example.com",
+    "address": "12 Allen Avenue, Ikeja, Lagos",
+    "status": "approved",
+    "submittedAt": "2026-06-23T16:57:24.970Z",
+    "id": "school_admission_applications_0_mt4mfnxt"
+  },
+  {
+    "applicationId": "MHS-APP/1447/002",
+    "studentFirstName": "Aisha",
+    "studentLastName": "Ibrahim",
+    "studentDateOfBirth": "2017-07-22",
+    "studentGender": "female",
+    "appliedClass": "Ibtidaiyah 1",
+    "guardianName": "Ibrahim Musa",
+    "guardianPhone": "+2348032222222",
+    "guardianEmail": "ibrahim.musa@example.com",
+    "address": "5 Adeniyi Jones, Ikeja, Lagos",
+    "status": "approved",
+    "submittedAt": "2026-07-08T16:57:24.970Z",
+    "id": "school_admission_applications_1_mt4mfnxt"
+  },
+  {
+    "applicationId": "MHS-APP/1447/003",
+    "studentFirstName": "Yusuf",
+    "studentLastName": "Abdulrahman",
+    "studentDateOfBirth": "2015-11-08",
+    "studentGender": "male",
+    "appliedClass": "Ibtidaiyah 3",
+    "guardianName": "Abdulrahman Suleiman",
+    "guardianPhone": "+2348033333333",
+    "guardianEmail": "abdulrahman.s@example.com",
+    "address": "23 Bourdillon Road, Ikoyi, Lagos",
+    "status": "pending",
+    "submittedAt": "2026-08-12T16:57:24.970Z",
+    "id": "school_admission_applications_2_mt4mfnxt"
+  },
+  {
+    "applicationId": "MHS-APP/1447/004",
+    "studentFirstName": "Fatima",
+    "studentLastName": "Okafor",
+    "studentDateOfBirth": "2019-02-18",
+    "studentGender": "female",
+    "appliedClass": "Tamheedy",
+    "guardianName": "Okafor Ismail",
+    "guardianPhone": "+2348045555555",
+    "guardianEmail": "okafor.ismail@example.com",
+    "address": "31 Thompson Avenue, Ikoyi, Lagos",
+    "status": "pending",
+    "submittedAt": "2026-08-17T16:57:24.970Z",
+    "id": "school_admission_applications_3_mt4mfnxt"
+  }
+]

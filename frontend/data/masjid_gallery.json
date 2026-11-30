@@ -1,0 +1,42 @@
+[
+  {
+    "title": "Ramadan Taraweeh",
+    "description": "Community Taraweeh prayers during Ramadan.",
+    "imageUrl": "/images/patterns/architecture.svg",
+    "category": "events",
+    "eventDate": "2026-08-22",
+    "createdAt": "2026-08-07T16:57:24.970Z",
+    "id": "masjid_gallery_0_mt4mfnxu",
+    "slug": "ramadan-taraweeh"
+  },
+  {
+    "title": "Eid Celebration",
+    "description": "Eid prayer and community celebration.",
+    "imageUrl": "/images/patterns/architecture.svg",
+    "category": "events",
+    "eventDate": "2026-08-22",
+    "createdAt": "2026-07-23T16:57:24.970Z",
+    "id": "masjid_gallery_1_mt4mfnxu",
+    "slug": "eid-celebration"
+  },
+  {
+    "title": "Masjid Interior",
+    "description": "Beautiful interior of the main prayer hall.",
+    "imageUrl": "/images/patterns/architecture.svg",
+    "category": "facilities",
+    "eventDate": "2026-08-22",
+    "createdAt": "2026-06-23T16:57:24.970Z",
+    "id": "masjid_gallery_2_mt4mfnxu",
+    "slug": "masjid-interior"
+  },
+  {
+    "title": "Youth Halaqah",
+    "description": "Weekly youth Islamic studies class.",
+    "imageUrl": "/images/patterns/architecture.svg",
+    "category": "programs",
+    "eventDate": "2026-08-22",
+    "createdAt": "2026-08-15T16:57:24.970Z",
+    "id": "masjid_gallery_3_mt4mfnxu",
+    "slug": "youth-halaqah"
+  }
+]

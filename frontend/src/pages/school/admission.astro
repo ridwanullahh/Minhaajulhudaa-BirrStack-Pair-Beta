@@ -1,0 +1,156 @@
+---
+import PlatformLayout from '../../layouts/PlatformLayout.astro';
+// BismiLLAH — admission form (CF Pages zero-worker). Posts client-side to the
+// BirrStack pair backend POST /api/school/admission; class list hydrates live.
+---
+
+<PlatformLayout title="Admission - Minhaajulhudaa School" platform="school">
+  <section class="container-app py-12 max-w-3xl">
+    <span class="badge badge-accent mb-4">2026/2027 Session</span>
+    <h1 class="text-3xl md:text-4xl font-extrabold mb-4">Apply for Admission</h1>
+    <p style="color: var(--color-muted);" class="mb-8">Complete the form below to begin your child's admission journey. We'll be in touch soon, in shaa Allah.</p>
+
+    <form id="admission-form" class="card p-6 md:p-8 space-y-5" novalidate>
+      <div class="grid md:grid-cols-2 gap-5">
+        <div>
+          <label for="studentFirstName" class="block text-sm font-medium mb-1.5">Student First Name *</label>
+          <input id="studentFirstName" name="studentFirstName" type="text" class="input" required placeholder="e.g. Aisha" />
+        </div>
+        <div>
+          <label for="studentLastName" class="block text-sm font-medium mb-1.5">Student Last Name *</label>
+          <input id="studentLastName" name="studentLastName" type="text" class="input" required placeholder="e.g. Abdallah" />
+        </div>
+        <div>
+          <label for="dateOfBirth" class="block text-sm font-medium mb-1.5">Date of Birth</label>
+          <input id="dateOfBirth" name="dateOfBirth" type="date" class="input" />
+        </div>
+        <div>
+          <label for="gender" class="block text-sm font-medium mb-1.5">Gender</label>
+          <select id="gender" name="gender" class="input">
+            <option value="">Select…</option>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+          </select>
+        </div>
+        <div>
+          <label for="appliedClass" class="block text-sm font-medium mb-1.5">Applying for Class</label>
+          <select id="appliedClass" name="appliedClass" class="input">
+            <option value="">Loading classes…</option>
+          </select>
+        </div>
+        <div>
+          <label for="guardianName" class="block text-sm font-medium mb-1.5">Parent/Guardian Name *</label>
+          <input id="guardianName" name="guardianName" type="text" class="input" required placeholder="Full name" />
+        </div>
+        <div>
+          <label for="guardianEmail" class="block text-sm font-medium mb-1.5">Email Address *</label>
+          <input id="guardianEmail" name="guardianEmail" type="email" class="input" required placeholder="you@example.com" />
+        </div>
+        <div>
+          <label for="guardianPhone" class="block text-sm font-medium mb-1.5">Phone Number *</label>
+          <input id="guardianPhone" name="guardianPhone" type="tel" class="input" required placeholder="+234…" />
+        </div>
+      </div>
+      <div>
+        <label for="previousSchool" class="block text-sm font-medium mb-1.5">Previous School (optional)</label>
+        <input id="previousSchool" name="previousSchool" type="text" class="input" placeholder="Name of previous school" />
+      </div>
+      <div>
+        <label for="notes" class="block text-sm font-medium mb-1.5">Additional Information</label>
+        <textarea id="notes" name="notes" rows="4" class="input" placeholder="Anything else we should know?"></textarea>
+      </div>
+
+      <div id="form-error" class="hidden text-sm p-3 rounded-lg" style="background: rgb(220,38,38,0.1); color: #DC2626;"></div>
+
+      <button type="submit" id="submit-btn" class="btn btn-primary w-full sm:w-auto">Submit Application</button>
+      <p class="text-xs" style="color: var(--color-muted);">Fields marked * are required.</p>
+    </form>
+
+    <div id="form-success" class="hidden card p-8 mt-6 text-center" role="status">
+      <div class="w-14 h-14 rounded-full mx-auto mb-4 flex items-center justify-center" style="background: rgb(5,179,77,0.12);">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color: var(--color-primary);"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <h2 class="text-xl font-bold mb-2">Application Received — AlhamduliLLAH</h2>
+      <p class="text-sm mb-1" style="color: var(--color-muted);">Reference:</p>
+      <p id="application-reference" class="font-mono font-bold text-lg mb-4" style="color: var(--color-primary);"></p>
+      <p class="text-sm" style="color: var(--color-muted);">Keep this reference safe — our admissions team will contact you.</p>
+    </div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, apiPost, esc } from '../../lib/api-fleet';
+
+  // Hydrate class options live
+  (async function loadClasses() {
+    const select = document.getElementById('appliedClass') as HTMLSelectElement;
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/school/classes');
+      const list = (res.data ?? []).filter((c) => c.active !== false);
+      if (list.length) {
+        select.innerHTML = '<option value="">Select a class…</option>' + list.map((c) => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('');
+      } else {
+        select.innerHTML = '<option value="">— enter manually —</option>';
+      }
+    } catch {
+      select.innerHTML = '<option value="">— enter manually —</option>';
+    }
+  })();
+
+  const form = document.getElementById('admission-form') as HTMLFormElement;
+  const errEl = document.getElementById('form-error') as HTMLDivElement;
+  const successEl = document.getElementById('form-success') as HTMLDivElement;
+  const btn = document.getElementById('submit-btn') as HTMLButtonElement;
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errEl.classList.add('hidden');
+    successEl.classList.add('hidden');
+
+    const v = (id: string) => (document.getElementById(id) as HTMLInputElement).value.trim();
+    const payload = {
+      studentFirstName: v('studentFirstName'),
+      studentLastName: v('studentLastName'),
+      dateOfBirth: v('dateOfBirth') || undefined,
+      gender: v('gender') || undefined,
+      appliedClass: v('appliedClass') || undefined,
+      guardianName: v('guardianName'),
+      guardianEmail: v('guardianEmail'),
+      guardianPhone: v('guardianPhone'),
+      previousSchool: v('previousSchool') || undefined,
+      notes: v('notes') || undefined,
+      status: 'pending',
+    };
+
+    // Client validation — honest, specific messages
+    const errors: string[] = [];
+    if (!payload.studentFirstName) errors.push('Student first name is required.');
+    if (!payload.studentLastName) errors.push('Student last name is required.');
+    if (!payload.guardianName) errors.push('Parent/guardian name is required.');
+    if (!payload.guardianEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.guardianEmail)) errors.push('A valid email address is required.');
+    if (!payload.guardianPhone) errors.push('Phone number is required.');
+    if (errors.length) {
+      errEl.textContent = errors.join(' ');
+      errEl.classList.remove('hidden');
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Submitting…';
+    try {
+      const res = await apiPost<{ success: boolean; data?: any; reference?: string; applicationId?: string; error?: string }>(
+        '/api/school/admission', payload, { auth: false });
+      const reference = res?.reference || res?.data?.reference || res?.data?.id || res?.applicationId || '';
+      form.classList.add('hidden');
+      document.getElementById('application-reference')!.textContent = reference ? String(reference) : 'Check your email';
+      successEl.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err: any) {
+      errEl.textContent = err?.message || 'Submission failed — please try again.';
+      errEl.classList.remove('hidden');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Submit Application';
+    }
+  });
+</script>

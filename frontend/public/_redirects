@@ -1,0 +1,29 @@
+# BismiLLAH — CF Pages _redirects (static asset serving layer — ZERO workers/functions).
+# Detail pages are client-rendered shells: any /<vertical>/<resource>/<slug> URL rewrites (200)
+# to the view shell; the shell reads window.location.pathname and fetches the item
+# live from the BirrStack pair backend. Existing static assets ALWAYS take
+# precedence over these rules, so index pages (and cart/checkout) serve directly.
+# ── School ──
+/school/classes/*      /school/classes/view/ 200
+/school/courses/*      /school/courses/view/ 200
+/school/library/*      /school/library/view/ 200
+/school/news/*         /school/news/view/ 200
+/school/programs/*     /school/programs/view/ 200
+/school/shop/*         /school/shop/view/ 200
+/school/wiki/*         /school/wiki/view/ 200
+# ── Masjid ──
+/masjid/audios/*       /masjid/audios/view/ 200
+/masjid/videos/*       /masjid/videos/view/ 200
+/masjid/library/*      /masjid/library/view/ 200
+/masjid/blog/*         /masjid/blog/view/ 200
+/masjid/events/*       /masjid/events/view/ 200
+# ── Charity ──
+/charity/campaigns/*   /charity/campaigns/view/ 200
+/charity/stories/*     /charity/stories/view/ 200
+/charity/blog/*        /charity/blog/view/ 200
+# ── Travels ──
+/travels/tours/*       /travels/tours/view/ 200
+/travels/hajj-umrah/*  /travels/hajj-umrah/view/ 200
+/travels/guide/*       /travels/guide/view/ 200
+/travels/blog/*        /travels/blog/view/ 200
+/travels/courses/*     /travels/courses/view/ 200

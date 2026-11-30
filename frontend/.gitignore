@@ -1,0 +1,39 @@
+# build output
+dist/
+.output/
+
+# dependencies
+node_modules/
+
+# environment variables
+.env
+.env.production
+.env.local
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# macOS
+.DS_Store
+
+# editor
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# astro
+.astro/
+
+# misc
+*.log
+
+# workspace infra (agent-managed, not part of repo)
+skills/
+download/
+upload/
+worklog.md
+scripts/local/
+.wrangler/

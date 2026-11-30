@@ -1,0 +1,59 @@
+---
+import PlatformLayout from '../../../layouts/PlatformLayout.astro';
+// BismiLLAH — static view shell (CF Pages zero-worker). The slug is read from
+// window.location.pathname at RUNTIME and the book is fetched live from
+// /api/masjid/books/:identifier on the BirrStack pair backend.
+---
+
+<PlatformLayout title="Book - Minhaajulhudaa Masjid" platform="masjid">
+  <article class="container-app py-8 md:py-12 max-w-3xl">
+    <a href="/masjid/library" class="text-sm font-medium mb-6 inline-flex items-center gap-1" style="color: var(--color-primary);">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      Back to Bookshop
+    </a>
+    <div id="book-detail" aria-live="polite"></div>
+  </article>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, fmtMoney, renderMd, errorState, slugFromPath } from '../../../lib/api-fleet';
+
+  (async function load() {
+    const el = document.getElementById('book-detail') as HTMLDivElement;
+    el.innerHTML = '<div class="card p-10 text-center" style="color: var(--color-muted);">Loading book…</div>';
+    const slug = slugFromPath(/^\/masjid\/library\/([^/]+)\/?$/);
+    if (!slug) {
+      el.innerHTML = errorState(new Error('Book not found.'));
+      return;
+    }
+    try {
+      const res = await apiGet<{ success: boolean; data: any }>('/api/masjid/books/' + encodeURIComponent(slug));
+      const b = res?.data;
+      if (!b) {
+        el.innerHTML = errorState(new Error('Book not found.'));
+        return;
+      }
+      document.title = (b.title || 'Book') + ' - Minhaajulhudaa Masjid Bookshop';
+      const bodyHtml = typeof b.content === 'string' ? await renderMd(b.content)
+        : typeof b.description === 'string' ? await renderMd(b.description) : '';
+      el.innerHTML = `
+        <div class="grid sm:grid-cols-[200px,1fr] gap-8">
+          <div class="card overflow-hidden">
+            ${b.coverImageUrl ? `<img src="${esc(b.coverImageUrl)}" alt="${esc(b.title)}" class="w-full aspect-[3/4] object-cover" />`
+              : '<div class="aspect-[3/4] bg-[rgb(5,179,77,0.08)]"></div>'}
+          </div>
+          <div>
+            <h1 class="text-3xl font-extrabold mb-2">${esc(b.title)}</h1>
+            ${b.author ? `<p class="text-sm mb-4" style="color: var(--color-muted);">by ${esc(b.author)}</p>` : ''}
+            <div class="flex flex-wrap gap-2 mb-6">
+              ${b.category ? `<span class="badge badge-primary">${esc(b.category)}</span>` : ''}
+              ${b.price ? `<span class="badge badge-accent">${fmtMoney(b.price)}</span>` : ''}
+            </div>
+            ${bodyHtml ? `<div class="prose max-w-none article-content">${bodyHtml}</div>` : ''}
+          </div>
+        </div>`;
+    } catch (err) {
+      el.innerHTML = errorState(err);
+    }
+  })();
+</script>

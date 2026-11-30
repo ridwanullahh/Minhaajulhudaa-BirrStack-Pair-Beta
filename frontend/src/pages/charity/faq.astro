@@ -1,0 +1,58 @@
+---
+import PlatformLayout from '../../layouts/PlatformLayout.astro';
+// BismiLLAH — charity FAQ (CF Pages zero-worker). Accordion hydrates live from
+// /api/charity/faq on the BirrStack pair backend.
+---
+
+<PlatformLayout title="FAQ - Minhaajulhudaa Charity" platform="charity">
+  <section class="container-app py-12 max-w-3xl">
+    <h1 class="text-3xl md:text-4xl font-extrabold mb-4">Frequently Asked Questions</h1>
+    <p style="color: var(--color-muted);" class="mb-8">How your donations work, where they go, and how we keep our amanah.</p>
+
+    <div id="faq-list" class="space-y-3" aria-live="polite"></div>
+    <div id="faq-fb" class="mt-6"></div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, emptyState, errorState } from '../../lib/api-fleet';
+
+  (async function load() {
+    const el = document.getElementById('faq-list')!;
+    const fb = document.getElementById('faq-fb')!;
+    el.innerHTML = '<div class="card p-8 text-center text-sm" style="color: var(--color-muted);">Loading questions…</div>';
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/charity/faq');
+      const list = res.data ?? [];
+      if (!list.length) {
+        el.innerHTML = '';
+        fb.innerHTML = emptyState('No FAQs published yet — contact us directly with your question.');
+        return;
+      }
+      el.innerHTML = list.map((f, i) => `
+        <div class="card overflow-hidden">
+          <button class="w-full text-left p-5 flex items-center justify-between gap-3" data-faq="${i}" aria-expanded="false">
+            <span class="font-bold text-sm">${esc(f.question || f.title)}</span>
+            <svg class="shrink-0 transition-transform" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--color-muted);"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="hidden px-5 pb-5 text-sm" style="color: var(--color-muted);" data-faq-answer="${i}">${esc(f.answer || f.content)}</div>
+        </div>`).join('');
+
+      el.querySelectorAll('[data-faq]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const i = (btn as HTMLElement).dataset.faq;
+          const answer = el.querySelector(`[data-faq-answer="${i}"]`) as HTMLElement;
+          const icon = btn.querySelector('svg') as SVGElement;
+          const open = !answer.classList.contains('hidden');
+          answer.classList.toggle('hidden', open);
+          icon.style.transform = open ? '' : 'rotate(180deg)';
+          (btn as HTMLElement).setAttribute('aria-expanded', String(!open));
+        });
+      });
+      fb.innerHTML = '';
+    } catch (err) {
+      el.innerHTML = '';
+      fb.innerHTML = errorState(err);
+    }
+  })();
+</script>

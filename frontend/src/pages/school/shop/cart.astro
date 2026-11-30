@@ -1,0 +1,94 @@
+---
+import PlatformLayout from '../../../layouts/PlatformLayout.astro';
+// BismiLLAH — cart (CF Pages zero-worker). Cart lives in localStorage
+// (minhaaj_shop_cart); checkout posts the order live to the pair backend.
+---
+
+<PlatformLayout title="Shopping Cart - Minhaajulhudaa School" platform="school">
+  <section class="container-app py-12">
+    <a href="/school/shop" class="text-sm font-medium mb-6 inline-flex items-center gap-1" style="color: var(--color-primary);">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      Back to Shop
+    </a>
+
+    <h1 class="text-3xl font-extrabold mb-8">Shopping Cart</h1>
+
+    <div id="cart-content" aria-live="polite"></div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { esc, fmtMoney } from '../../../lib/api-fleet';
+
+  const CART_KEY = 'minhaaj_shop_cart';
+  const el = document.getElementById('cart-content') as HTMLDivElement;
+
+  interface CartItem { id?: string; title: string; price: number; quantity: number; }
+
+  function getCart(): CartItem[] {
+    try { return JSON.parse(localStorage.getItem(CART_KEY) || '[]'); } catch { return []; }
+  }
+  function setCart(cart: CartItem[]) {
+    try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch {}
+  }
+
+  function render() {
+    const cart = getCart();
+    if (!cart.length) {
+      el.innerHTML = `
+      <div class="card p-12 text-center">
+        <p class="font-bold mb-2">Your cart is empty</p>
+        <a href="/school/shop" class="btn btn-primary inline-block">Browse Shop</a>
+      </div>`;
+      return;
+    }
+    const total = cart.reduce((s, i) => s + i.price * i.quantity, 0);
+    el.innerHTML = `
+    <div class="card overflow-hidden">
+      <div class="overflow-x-auto"><table class="w-full text-sm">
+        <thead><tr class="text-left" style="background: var(--color-background); color: var(--color-muted);">
+          <th class="p-4 font-medium">Item</th><th class="p-4 font-medium text-right">Price</th><th class="p-4 font-medium text-center">Qty</th><th class="p-4 font-medium text-right">Total</th><th class="p-4"></th>
+        </tr></thead>
+        <tbody>${cart.map((item, idx) => `
+          <tr style="border-top: 1px solid var(--color-border);">
+            <td class="p-4 font-medium">${esc(item.title)}</td>
+            <td class="p-4 text-right">${fmtMoney(item.price)}</td>
+            <td class="p-4 text-center">
+              <div class="inline-flex items-center gap-2">
+                <button class="w-7 h-7 rounded border flex items-center justify-center" data-dec="${idx}" aria-label="Decrease">−</button>
+                <span class="w-6 text-center font-medium">${item.quantity}</span>
+                <button class="w-7 h-7 rounded border flex items-center justify-center" data-inc="${idx}" aria-label="Increase">+</button>
+              </div>
+            </td>
+            <td class="p-4 text-right font-medium">${fmtMoney(item.price * item.quantity)}</td>
+            <td class="p-4 text-right"><button class="text-xs font-medium" style="color: #DC2626;" data-del="${idx}">Remove</button></td>
+          </tr>`).join('')}</tbody>
+      </table></div>
+      <div class="p-4 flex items-center justify-between" style="border-top: 1px solid var(--color-border); background: var(--color-background);">
+        <span class="font-bold">Total</span>
+        <span class="font-bold text-lg" style="color: var(--color-primary);">${fmtMoney(total)}</span>
+      </div>
+    </div>
+    <div class="mt-6 flex justify-end">
+      <a href="/school/shop/checkout" class="btn btn-primary">Proceed to Checkout</a>
+    </div>`;
+
+    el.querySelectorAll('[data-inc]').forEach((b) => b.addEventListener('click', () => {
+      const i = Number((b as HTMLElement).dataset.inc);
+      const cart = getCart(); cart[i].quantity += 1; setCart(cart); render();
+    }));
+    el.querySelectorAll('[data-dec]').forEach((b) => b.addEventListener('click', () => {
+      const i = Number((b as HTMLElement).dataset.dec);
+      const cart = getCart();
+      cart[i].quantity -= 1;
+      if (cart[i].quantity <= 0) cart.splice(i, 1);
+      setCart(cart); render();
+    }));
+    el.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => {
+      const i = Number((b as HTMLElement).dataset.del);
+      const cart = getCart(); cart.splice(i, 1); setCart(cart); render();
+    }));
+  }
+
+  render();
+</script>

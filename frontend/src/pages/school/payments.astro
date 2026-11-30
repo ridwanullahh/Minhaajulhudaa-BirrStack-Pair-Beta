@@ -1,0 +1,150 @@
+---
+import PlatformLayout from '../../layouts/PlatformLayout.astro';
+// BismiLLAH — e-payments portal (CF Pages zero-worker). Looks up invoices by
+// studentId against GET /api/school/payments?studentId= and initializes a
+// transaction with POST /api/school/payments on the BirrStack pair backend.
+---
+
+<PlatformLayout title="E-Payments - Minhaajulhudaa School" platform="school">
+  <section class="container-app py-12">
+    <h1 class="text-3xl md:text-4xl font-extrabold mb-4">E-Payment Portal</h1>
+    <p style="color: var(--color-muted);" class="mb-8">Pay school fees, view invoices, and manage payment history securely online.</p>
+
+    <div class="card p-6 md:p-8 max-w-3xl">
+      <form id="lookup-form" class="flex flex-col sm:flex-row gap-3" novalidate>
+        <input id="studentId" type="text" class="input flex-1" placeholder="Enter Student ID (e.g. MJH-2026-001)" required />
+        <button type="submit" id="lookup-btn" class="btn btn-primary whitespace-nowrap">Fetch Invoices</button>
+      </form>
+      <p id="lookup-error" class="hidden text-sm p-3 rounded-lg mt-4" style="background: rgb(220,38,38,0.1); color: #DC2626;"></p>
+    </div>
+
+    <div id="invoices-section" class="mt-8 max-w-3xl" aria-live="polite"></div>
+
+    <!-- Pay an invoice -->
+    <div id="pay-section" class="hidden card p-6 md:p-8 max-w-3xl mt-8">
+      <h2 class="text-xl font-bold mb-4">Pay Invoice</h2>
+      <form id="pay-form" class="space-y-4" novalidate>
+        <div>
+          <label for="pay-reference" class="block text-sm font-medium mb-1.5">Invoice Reference</label>
+          <input id="pay-reference" type="text" class="input" required placeholder="INV-…" />
+        </div>
+        <div>
+          <label for="pay-amount" class="block text-sm font-medium mb-1.5">Amount (₦) *</label>
+          <input id="pay-amount" name="amount" type="number" min="1" step="0.01" class="input" required placeholder="0.00" />
+        </div>
+        <div>
+          <label for="pay-method" class="block text-sm font-medium mb-1.5">Method</label>
+          <select id="pay-method" class="input">
+            <option value="paystack">Paystack (card / bank)</option>
+            <option value="bank_transfer">Bank transfer</option>
+          </select>
+        </div>
+        <div id="pay-error" class="hidden text-sm p-3 rounded-lg" style="background: rgb(220,38,38,0.1); color: #DC2626;"></div>
+        <button type="submit" id="pay-btn" class="btn btn-primary w-full sm:w-auto">Initialize Payment</button>
+      </form>
+    </div>
+
+    <!-- Payment result -->
+    <div id="pay-result" class="hidden card p-8 max-w-3xl mt-8 text-center" role="status">
+      <h2 class="text-xl font-bold mb-2" id="pay-result-title">Payment Initialized</h2>
+      <p class="text-sm mb-1" style="color: var(--color-muted);">Reference:</p>
+      <p id="pay-reference-out" class="font-mono font-bold text-lg mb-4" style="color: var(--color-primary);"></p>
+      <a id="pay-auth-url" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary hidden">Complete Payment Securely</a>
+      <p id="pay-result-note" class="text-sm mt-4" style="color: var(--color-muted);"></p>
+    </div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, apiPost, esc, emptyState, errorState, fmtMoney } from '../../lib/api-fleet';
+
+  const lookupForm = document.getElementById('lookup-form') as HTMLFormElement;
+  const lookupErr = document.getElementById('lookup-error') as HTMLParagraphElement;
+  const invoicesEl = document.getElementById('invoices-section') as HTMLDivElement;
+
+  lookupForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    lookupErr.classList.add('hidden');
+    const studentId = (document.getElementById('studentId') as HTMLInputElement).value.trim();
+    if (!studentId) {
+      lookupErr.textContent = 'Please enter a Student ID.';
+      lookupErr.classList.remove('hidden');
+      return;
+    }
+    invoicesEl.innerHTML = '<div class="card p-10 text-center text-sm" style="color: var(--color-muted);">Loading invoices…</div>';
+    try {
+      const res = await apiGet<{ success: boolean; data: any }>('/api/school/payments?studentId=' + encodeURIComponent(studentId));
+      const d = res?.data;
+      const invoices = Array.isArray(d) ? d : (d?.invoices ?? d?.data ?? []);
+      if (!invoices.length) {
+        invoicesEl.innerHTML = emptyState('No invoices found for this Student ID.');
+        return;
+      }
+      (document.getElementById('pay-section') as HTMLElement).classList.remove('hidden');
+      invoicesEl.innerHTML = `
+        <h2 class="text-xl font-bold mb-4">Invoices & History</h2>
+        <div class="card overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-sm">
+          <thead><tr class="text-left" style="background: var(--color-background); color: var(--color-muted);">
+            <th class="p-4 font-medium">Reference</th><th class="p-4 font-medium hidden sm:table-cell">Description</th><th class="p-4 font-medium text-right">Amount</th><th class="p-4 font-medium text-right">Status</th>
+          </tr></thead>
+          <tbody>${invoices.map((inv: any) => `
+            <tr style="border-top: 1px solid var(--color-border);">
+              <td class="p-4 font-medium">${esc(inv.reference || inv.id)}</td>
+              <td class="p-4 hidden sm:table-cell" style="color: var(--color-muted);">${esc(inv.description || inv.title || '-')}</td>
+              <td class="p-4 text-right font-medium">${fmtMoney(inv.amount)}</td>
+              <td class="p-4 text-right"><span class="badge">${esc(inv.status || '-')}</span></td>
+            </tr>`).join('')}</tbody>
+        </table></div></div>`;
+    } catch (err) {
+      invoicesEl.innerHTML = errorState(err);
+    }
+  });
+
+  const payForm = document.getElementById('pay-form') as HTMLFormElement;
+  const payErr = document.getElementById('pay-error') as HTMLDivElement;
+  const payBtn = document.getElementById('pay-btn') as HTMLButtonElement;
+  const resultEl = document.getElementById('pay-result') as HTMLDivElement;
+
+  payForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    payErr.classList.add('hidden');
+    resultEl.classList.add('hidden');
+
+    const amount = Number((document.getElementById('pay-amount') as HTMLInputElement).value);
+    const reference = (document.getElementById('pay-reference') as HTMLInputElement).value.trim();
+    const method = (document.getElementById('pay-method') as HTMLSelectElement).value;
+    const studentId = (document.getElementById('studentId') as HTMLInputElement).value.trim();
+
+    if (!reference) { payErr.textContent = 'Invoice reference is required.'; payErr.classList.remove('hidden'); return; }
+    if (!amount || amount <= 0) { payErr.textContent = 'Enter a valid amount.'; payErr.classList.remove('hidden'); return; }
+
+    payBtn.disabled = true;
+    payBtn.textContent = 'Initializing…';
+    try {
+      const res = await apiPost<{ success: boolean; data?: any; reference?: string; authorizationUrl?: string; error?: string }>(
+        '/api/school/payments',
+        { studentId, reference, amount, method, purpose: 'school fees' },
+        { auth: false });
+      const data = res?.data ?? res;
+      const ref = data?.reference || res?.reference || reference;
+      const authUrl = data?.authorizationUrl || res?.authorizationUrl || '';
+      document.getElementById('pay-reference-out')!.textContent = String(ref);
+      const authLink = document.getElementById('pay-auth-url') as HTMLAnchorElement;
+      if (authUrl) {
+        authLink.href = authUrl;
+        authLink.classList.remove('hidden');
+        document.getElementById('pay-result-note')!.textContent = 'Complete the payment on the secure checkout page, then keep your reference for verification.';
+      } else {
+        document.getElementById('pay-result-note')!.textContent = 'Follow the payment instructions provided by the school bursary.';
+      }
+      resultEl.classList.remove('hidden');
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    } catch (err: any) {
+      payErr.textContent = err?.message || 'Payment initialization failed.';
+      payErr.classList.remove('hidden');
+    } finally {
+      payBtn.disabled = false;
+      payBtn.textContent = 'Initialize Payment';
+    }
+  });
+</script>

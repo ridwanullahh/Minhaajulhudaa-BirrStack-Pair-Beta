@@ -1,0 +1,64 @@
+---
+import PlatformLayout from '../../../layouts/PlatformLayout.astro';
+// BismiLLAH — library catalogue (CF Pages zero-worker). Hydrates live from
+// /api/school/library on the BirrStack pair backend.
+---
+
+<PlatformLayout title="Library - Minhaajulhudaa School" platform="school">
+  <section class="container-app py-12">
+    <h1 class="text-3xl md:text-4xl font-extrabold mb-4">School Library</h1>
+    <p style="color: var(--color-muted);" class="mb-8">Browse our collection of Islamic and academic books.</p>
+
+    <div class="flex flex-wrap gap-2 mb-8" id="library-filters"></div>
+    <div id="library-list" class="grid grid-cols-2 md:grid-cols-4 gap-5" aria-live="polite"></div>
+    <div id="library-fb" class="mt-6"></div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, skeletonCards, emptyState, errorState } from '../../../lib/api-fleet';
+
+  let all: any[] = [];
+
+  function render(list: any[]) {
+    const el = document.getElementById('library-list')!;
+    el.innerHTML = list.map((b) => `
+      <a href="/school/library/${esc(b.slug || b.id)}" class="card card-hover overflow-hidden block">
+        <div class="aspect-[3/4] bg-[rgb(5,179,77,0.08)]">
+          ${b.coverImageUrl ? `<img src="${esc(b.coverImageUrl)}" alt="${esc(b.title)}" class="w-full h-full object-cover" loading="lazy" />`
+            : `<div class="w-full h-full flex items-center justify-center"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: var(--color-primary);"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div>`}
+        </div>
+        <div class="p-4">
+          <h2 class="font-semibold text-sm line-clamp-2">${esc(b.title)}</h2>
+          ${b.author ? `<p class="text-xs mt-1" style="color: var(--color-muted);">${esc(b.author)}</p>` : ''}
+          ${b.category ? `<span class="badge mt-2 inline-block">${esc(b.category)}</span>` : ''}
+        </div>
+      </a>`).join('');
+    document.getElementById('library-fb')!.innerHTML = list.length ? '' : emptyState('No books in the catalogue yet.');
+  }
+
+  (async function load() {
+    const el = document.getElementById('library-list')!;
+    const fb = document.getElementById('library-fb')!;
+    el.innerHTML = skeletonCards(8);
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/school/library');
+      all = res.data ?? [];
+      const categories = [...new Set(all.map((b) => b.category).filter(Boolean))];
+      if (categories.length) {
+        const filters = document.getElementById('library-filters')!;
+        filters.innerHTML = `<button class="badge badge-primary" data-cat="">All</button>` + categories.map((c) => `<button class="badge" style="background: var(--color-surface); border: 1px solid var(--color-border); color: var(--color-muted);" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
+        filters.querySelectorAll('button[data-cat]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const cat = (btn as HTMLElement).dataset.cat ?? '';
+            render(cat ? all.filter((b) => b.category === cat) : all);
+          });
+        });
+      }
+      render(all);
+    } catch (err) {
+      el.innerHTML = '';
+      fb.innerHTML = errorState(err);
+    }
+  })();
+</script>

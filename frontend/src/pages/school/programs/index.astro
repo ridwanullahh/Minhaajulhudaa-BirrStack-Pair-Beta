@@ -1,0 +1,57 @@
+---
+import PlatformLayout from '../../../layouts/PlatformLayout.astro';
+// BismiLLAH — programs list (CF Pages zero-worker). Hydrates live from
+// /api/school/programs on the BirrStack pair backend.
+---
+
+<PlatformLayout title="Programs - Minhaajulhudaa School" platform="school">
+  <section class="container-app py-12">
+    <h1 class="text-3xl md:text-4xl font-extrabold mb-4">Our Programs</h1>
+    <p style="color: var(--color-muted);" class="mb-8">Comprehensive educational programs from nursery through secondary school.</p>
+
+    <div id="programs-list" class="grid grid-cols-1 md:grid-cols-2 gap-6" aria-live="polite"></div>
+    <div id="programs-fb" class="mt-6"></div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, skeletonCards, emptyState, errorState } from '../../../lib/api-fleet';
+
+  (async function load() {
+    const el = document.getElementById('programs-list')!;
+    const fb = document.getElementById('programs-fb')!;
+    el.innerHTML = skeletonCards(4);
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/school/programs');
+      const list = res.data ?? [];
+      if (!list.length) {
+        el.innerHTML = '';
+        fb.innerHTML = emptyState('No programs published yet.');
+        return;
+      }
+      el.innerHTML = list.map((p) => `
+        <div class="card card-hover overflow-hidden">
+          <div class="aspect-[16/9] bg-[rgb(5,179,77,0.1)] flex items-center justify-center">
+            ${p.imageUrl ? `<img src="${esc(p.imageUrl)}" alt="${esc(p.title)}" class="w-full h-full object-cover" loading="lazy" />`
+              : `<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: var(--color-primary);"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>`}
+          </div>
+          <div class="p-6">
+            <div class="flex items-center justify-between mb-3">
+              <span class="badge badge-primary">${esc(p.category)}</span>
+              ${p.status ? `<span class="badge badge-accent">${esc(p.status)}</span>` : ''}
+            </div>
+            <h2 class="text-lg font-bold mb-2">${esc(p.title)}</h2>
+            <p class="text-sm mb-4 line-clamp-3" style="color: var(--color-muted);">${esc(p.shortDescription || p.description || '')}</p>
+            <div class="flex items-center justify-between">
+              <span class="text-sm" style="color: var(--color-muted);">${esc(p.duration || p.ageRange || '')}</span>
+              <a href="/school/programs/${esc(p.slug || p.id)}" class="text-sm font-medium" style="color: var(--color-primary);">Learn More →</a>
+            </div>
+          </div>
+        </div>`).join('');
+      fb.innerHTML = '';
+    } catch (err) {
+      el.innerHTML = '';
+      fb.innerHTML = errorState(err);
+    }
+  })();
+</script>

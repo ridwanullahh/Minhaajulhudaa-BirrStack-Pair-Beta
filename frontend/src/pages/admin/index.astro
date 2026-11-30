@@ -1,0 +1,1750 @@
+---
+/**
+ * Admin SPA — CF Pages zero-worker static build (BismiLLAH).
+ * One client-side app covering ALL four verticals (school, masjid, charity,
+ * travels) + cross settings: inline login gate (fleet JWT in localStorage
+ * minhaaj_admin_token), hash-based routing (#/dashboard, #/school/students, …)
+ * and a generic CRUD-table engine with per-resource field schemas, delete
+ * confirm, search/status filter. Special pages: dashboard stat cards, masjid
+ * prayer-times (+CSV import), charity financial-reports (period/date filter),
+ * settings/contact inbox (mark-read/reply/delete + save).
+ * ALL data flows to the BirrStack pair backend via the browser (no workers).
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+type NavItem = { id: string; label: string; icon: string; group?: string };
+const navItems: NavItem[] = [
+  { id: 'dashboard', label: 'Dashboard', group: 'Overview', icon: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>' },
+  // School
+  { id: 'school/students', label: 'Students', group: 'School', icon: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>' },
+  { id: 'school/staff', label: 'Staff', group: 'School', icon: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>' },
+  { id: 'school/classes', label: 'Classes', group: 'School', icon: '<path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>' },
+  { id: 'school/programs', label: 'Programs', group: 'School', icon: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>' },
+  { id: 'school/courses', label: 'Courses', group: 'School', icon: '<polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>' },
+  { id: 'school/lessons', label: 'Lessons', group: 'School', icon: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>' },
+  { id: 'school/quizzes', label: 'Quizzes', group: 'School', icon: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>' },
+  { id: 'school/assignments', label: 'Assignments', group: 'School', icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>' },
+  { id: 'school/exams', label: 'Exams', group: 'School', icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M9 15l2 2 4-4"/>' },
+  { id: 'school/admissions', label: 'Admissions', group: 'School', icon: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>' },
+  { id: 'school/payments', label: 'Payments', group: 'School', icon: '<rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/>' },
+  { id: 'school/shop', label: 'Shop Products', group: 'School', icon: '<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>' },
+  { id: 'school/orders', label: 'Shop Orders', group: 'School', icon: '<path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/>' },
+  { id: 'school/library', label: 'Library', group: 'School', icon: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>' },
+  { id: 'school/content', label: 'Pages & Content', group: 'School', icon: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>' },
+  { id: 'school/blog', label: 'Blog', group: 'School', icon: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>' },
+  { id: 'school/wiki', label: 'Wiki', group: 'School', icon: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>' },
+  { id: 'school/gallery', label: 'Media Gallery', group: 'School', icon: '<rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>' },
+  // Masjid
+  { id: 'masjid/content', label: 'Pages & Content', group: 'Masjid', icon: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>' },
+  { id: 'masjid/prayer-times', label: 'Prayer Times', group: 'Masjid', icon: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>' },
+  { id: 'masjid/audios', label: 'Audios', group: 'Masjid', icon: '<polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>' },
+  { id: 'masjid/videos', label: 'Videos', group: 'Masjid', icon: '<polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>' },
+  { id: 'masjid/bookstore', label: 'Bookstore', group: 'Masjid', icon: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>' },
+  { id: 'masjid/events', label: 'Events', group: 'Masjid', icon: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>' },
+  { id: 'masjid/blog', label: 'Blog', group: 'Masjid', icon: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>' },
+  { id: 'masjid/donations', label: 'Donations', group: 'Masjid', icon: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>' },
+  { id: 'masjid/campaigns', label: 'Donation Campaigns', group: 'Masjid', icon: '<path d="M2 20h20M5 20V8l7-5 7 5v12"/><path d="M9 20v-6h6v6"/>' },
+  { id: 'masjid/live-streams', label: 'Live Streams', group: 'Masjid', icon: '<path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>' },
+  // Charity
+  { id: 'charity/content', label: 'Pages & Content', group: 'Charity', icon: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>' },
+  { id: 'charity/campaigns', label: 'Campaigns', group: 'Charity', icon: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>' },
+  { id: 'charity/donations', label: 'Donations', group: 'Charity', icon: '<rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/>' },
+  { id: 'charity/donors', label: 'Donors', group: 'Charity', icon: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>' },
+  { id: 'charity/volunteers', label: 'Volunteers', group: 'Charity', icon: '<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="20 8 20 14 14 14"/>' },
+  { id: 'charity/testimonials', label: 'Testimonials', group: 'Charity', icon: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>' },
+  { id: 'charity/success-stories', label: 'Success Stories', group: 'Charity', icon: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>' },
+  { id: 'charity/impact', label: 'Impact Metrics', group: 'Charity', icon: '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>' },
+  { id: 'charity/shop', label: 'Shop Products', group: 'Charity', icon: '<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>' },
+  { id: 'charity/blog', label: 'Blog', group: 'Charity', icon: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>' },
+  { id: 'charity/financial-reports', label: 'Financial Reports', group: 'Charity', icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>' },
+  // Travels
+  { id: 'travels/content', label: 'Pages & Content', group: 'Travels', icon: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>' },
+  { id: 'travels/packages', label: 'Packages', group: 'Travels', icon: '<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>' },
+  { id: 'travels/bookings', label: 'Bookings', group: 'Travels', icon: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>' },
+  { id: 'travels/payments', label: 'Payments', group: 'Travels', icon: '<rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/>' },
+  { id: 'travels/customers', label: 'Customers', group: 'Travels', icon: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>' },
+  { id: 'travels/courses', label: 'Courses', group: 'Travels', icon: '<path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>' },
+  { id: 'travels/gallery', label: 'Gallery', group: 'Travels', icon: '<rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>' },
+  { id: 'travels/reviews', label: 'Reviews', group: 'Travels', icon: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>' },
+  // Cross
+  { id: 'settings/contact', label: 'Contact Inbox', group: 'Settings', icon: '<path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>' },
+];
+---
+
+<BaseLayout title="Admin - Minhaajulhudaa">
+  <div class="flex min-h-screen">
+    <!-- ============ Sidebar (authenticated only) ============ -->
+    <aside id="admin-sidebar" class="hidden lg:flex flex-col w-64 border-r fixed top-0 left-0 bottom-0 z-40 overflow-y-auto" style="background: var(--color-surface); border-color: var(--color-border);">
+      <div class="h-16 flex items-center gap-2 px-5 border-b shrink-0" style="border-color: var(--color-border);">
+        <a href="/" class="flex items-center gap-2">
+          <svg width="28" height="28" viewBox="0 0 64 64">
+            <rect width="64" height="64" rx="16" fill="var(--color-primary)"/>
+            <path d="M16 28 L32 24 L48 28 L48 44 L32 40 L16 44 Z" fill="#FFFFFF" opacity="0.95"/>
+            <circle cx="32" cy="32" r="3" fill="var(--color-accent)"/>
+          </svg>
+          <span class="font-bold text-sm" style="font-family: var(--font-heading);">Minhaajulhudaa</span>
+        </a>
+      </div>
+      <nav id="admin-nav" class="flex-1 py-3 px-3"></nav>
+      <script type="application/json" id="admin-nav-data" is:inline set:html={JSON.stringify(navItems)} />
+      <div class="border-t p-4" style="border-color: var(--color-border);">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold" style="background: rgb(5,179,77,0.1); color: var(--color-primary);" id="admin-avatar">A</div>
+          <div class="flex-1 min-w-0">
+            <div class="text-sm font-semibold truncate">Admin</div>
+            <div class="text-xs truncate" style="color: var(--color-muted);" id="admin-email">—</div>
+          </div>
+          <button id="admin-logout" class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-[rgb(220,38,38,0.1)]" style="color: var(--color-muted);" title="Logout">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ============ Main ============ -->
+    <div class="flex-1 lg:ml-64">
+      <!-- Top Bar -->
+      <div id="admin-topbar" class="sticky top-0 z-30 h-16 border-b flex items-center justify-between px-4 lg:px-6 backdrop-blur-lg hidden" style="background: color-mix(in srgb, var(--color-surface) 85%, transparent); border-color: var(--color-border);">
+        <div class="flex items-center gap-3">
+          <button id="sidebar-toggle" class="lg:hidden w-10 h-10 rounded-lg flex items-center justify-center border" style="border-color: var(--color-border);">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+          </button>
+          <h1 id="admin-page-title" class="text-lg font-bold">Dashboard</h1>
+        </div>
+        <div class="flex items-center gap-2">
+          <a href="/" class="btn btn-ghost text-xs hidden sm:inline-flex" target="_blank" rel="noopener noreferrer">View Site</a>
+        </div>
+      </div>
+
+      <!-- Page Content -->
+      <div class="p-4 lg:p-6" id="admin-content-root">
+        <!-- Inline login gate (shown when no token) -->
+        <div id="admin-login-gate" class="hidden">
+          <div class="max-w-md mx-auto mt-10 card p-8 fade-in">
+            <div class="flex flex-col items-center mb-6">
+              <svg width="48" height="48" viewBox="0 0 64 64" class="mb-4">
+                <rect width="64" height="64" rx="14" fill="var(--color-primary)"/>
+                <path d="M32 12 L48 20 V36 C48 44 40 50 32 52 C24 50 16 44 16 36 V20 Z" fill="none" stroke="var(--color-accent)" stroke-width="2.5" stroke-linejoin="round"/>
+                <circle cx="32" cy="32" r="3" fill="var(--color-accent)"/>
+              </svg>
+              <h2 class="text-xl font-bold">Admin Sign In</h2>
+              <p class="text-sm mt-1" style="color: var(--color-muted);">Manage Minhaajulhudaa — all four platforms</p>
+            </div>
+            <form id="gate-login-form" class="space-y-4" novalidate>
+              <div>
+                <label for="gate-email" class="block text-sm font-medium mb-1.5">Email Address</label>
+                <input type="email" id="gate-email" class="input" autocomplete="email" placeholder="admin@minhaajulhudaa.com" required />
+              </div>
+              <div>
+                <label for="gate-password" class="block text-sm font-medium mb-1.5">Password</label>
+                <input type="password" id="gate-password" class="input" autocomplete="current-password" placeholder="Enter your password" required />
+              </div>
+              <div>
+                <label for="gate-platform" class="block text-sm font-medium mb-1.5">Platform Context</label>
+                <select id="gate-platform" class="input">
+                  <option value="school">School</option>
+                  <option value="masjid">Masjid</option>
+                  <option value="charity">Charity</option>
+                  <option value="travels">Travels</option>
+                </select>
+              </div>
+              <div id="gate-error" class="hidden text-sm p-3 rounded-lg" style="background: rgb(220,38,38,0.1); color: #DC2626;"></div>
+              <button type="submit" id="gate-login-btn" class="btn btn-primary w-full">Sign In</button>
+              <p class="text-center text-xs" style="color: var(--color-muted);"><a href="/admin/login" class="underline">Dedicated login page</a> · <a href="/" class="underline">Back to website</a></p>
+            </form>
+          </div>
+        </div>
+
+        <!-- Router outlet -->
+        <div id="admin-outlet" class="hidden"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile sidebar overlay -->
+  <div id="sidebar-overlay" class="lg:hidden fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/40" id="sidebar-overlay-bg"></div>
+    <aside class="absolute left-0 top-0 bottom-0 w-72 overflow-y-auto shadow-xl" style="background: var(--color-surface);">
+      <div class="h-16 flex items-center justify-between px-5 border-b" style="border-color: var(--color-border);">
+        <span class="font-bold text-sm" style="font-family: var(--font-heading);">Minhaajulhudaa</span>
+        <button id="sidebar-close" class="w-8 h-8 rounded-lg flex items-center justify-center">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <nav id="admin-nav-mobile" class="py-3 px-3"></nav>
+    </aside>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Confirm Dialog -->
+  <div id="confirm-dialog" class="fixed inset-0 z-[100] hidden items-center justify-center" style="background: rgb(0 0 0 / 0.5); backdrop-filter: blur(4px);">
+    <div class="rounded-2xl shadow-2xl max-w-sm w-full mx-4 overflow-hidden" style="background: var(--color-bg); border: 1px solid var(--color-border);">
+      <div class="p-6">
+        <div class="flex items-start gap-3 mb-4">
+          <div class="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style="background: rgb(234 179 8 / 0.15);">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--color-accent);"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </div>
+          <div class="flex-1">
+            <h3 class="font-bold text-base mb-1">Confirm</h3>
+            <p id="confirm-message" class="text-sm" style="color: var(--color-muted);"></p>
+          </div>
+        </div>
+      </div>
+      <div class="flex gap-2 px-6 pb-6">
+        <button id="confirm-cancel" class="btn btn-ghost flex-1 text-sm">Cancel</button>
+        <button id="confirm-ok" class="btn btn-primary flex-1 text-sm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create/Edit Modal -->
+  <div id="crud-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/40" id="crud-modal-bg"></div>
+    <div class="relative w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-xl p-6" style="background: var(--color-surface);">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="crud-modal-title" class="font-bold text-lg">Edit</h3>
+        <button id="crud-modal-close" class="w-8 h-8 rounded-lg flex items-center justify-center">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="crud-modal-form" class="space-y-4"></form>
+    </div>
+  </div>
+
+  <script>
+    import {
+      apiGet, apiPost, apiPatch, apiDelete, apiUpload, getToken, setToken,
+      esc, fmtMoney, onUnauthorized, ApiError,
+    } from '../../lib/api-fleet';
+
+    // ─────────────────────────────────────────────────────────────
+    // Small UI helpers (toast, confirm)
+    // ─────────────────────────────────────────────────────────────
+    function showToast(message: string, type: 'success' | 'error' | 'info' = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) { console.error(message); return; }
+      const colors = {
+        success: { bg: 'rgb(5 179 77 / 0.95)', icon: '<polyline points="20 6 9 17 4 12"/>' },
+        error: { bg: 'rgb(220 38 38 / 0.95)', icon: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>' },
+        info: { bg: 'rgb(234 179 8 / 0.95)', icon: '<line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/><circle cx="12" cy="12" r="10"/>' },
+      };
+      const c = colors[type] || colors.info;
+      const toast = document.createElement('div');
+      toast.className = 'pointer-events-auto rounded-lg shadow-lg px-4 py-3 flex items-center gap-3 text-sm font-medium text-white max-w-xs';
+      toast.style.background = c.bg;
+      toast.style.transition = 'opacity 0.3s, transform 0.3s';
+      toast.style.transform = 'translateX(100%)';
+      toast.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0">' + c.icon + '</svg><span>' + esc(message) + '</span>';
+      container.appendChild(toast);
+      requestAnimationFrame(() => { toast.style.transform = 'translateX(0)'; });
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateX(100%)';
+        setTimeout(() => toast.remove(), 300);
+      }, 4000);
+    }
+
+    function showConfirm(message: string, onOk: () => void, title = 'Confirm') {
+      const dialog = document.getElementById('confirm-dialog')!;
+      document.getElementById('confirm-message')!.textContent = message;
+      dialog.querySelector('h3')!.textContent = title;
+      dialog.classList.remove('hidden');
+      dialog.classList.add('flex');
+      const ok = document.getElementById('confirm-ok')!;
+      const cancel = document.getElementById('confirm-cancel')!;
+      const close = () => { dialog.classList.add('hidden'); dialog.classList.remove('flex'); };
+      const newOk = ok.cloneNode(true) as HTMLButtonElement;
+      const newCancel = cancel.cloneNode(true) as HTMLButtonElement;
+      ok.parentNode!.replaceChild(newOk, ok);
+      cancel.parentNode!.replaceChild(newCancel, cancel);
+      newOk.addEventListener('click', () => { close(); onOk(); });
+      newCancel.addEventListener('click', close);
+    }
+
+    const outlet = document.getElementById('admin-outlet') as HTMLDivElement;
+    const gate = document.getElementById('admin-login-gate') as HTMLDivElement;
+
+    function showGate() {
+      gate.classList.remove('hidden');
+      outlet.classList.add('hidden');
+      document.getElementById('admin-sidebar')!.classList.add('hidden');
+      document.getElementById('admin-topbar')!.classList.add('hidden');
+    }
+    function showApp() {
+      gate.classList.add('hidden');
+      outlet.classList.remove('hidden');
+      document.getElementById('admin-sidebar')!.classList.remove('hidden');
+      document.getElementById('admin-topbar')!.classList.remove('hidden');
+      renderNav();
+    }
+
+    // ONE global re-auth path: any 401 clears the token and shows the gate
+    onUnauthorized(() => { setToken(null); showGate(); showToast('Session expired — please sign in again.', 'error'); });
+
+    // ─────────────────────────────────────────────────────────────
+    // Sidebar navigation (grouped by vertical)
+    // ─────────────────────────────────────────────────────────────
+    const NAV: { id: string; label: string; icon: string; group?: string }[] = JSON.parse(
+      document.getElementById('admin-nav-data')!.textContent || '[]',
+    );
+
+    function renderNav() {
+      const current = (window.location.hash || '#/dashboard').replace('#/', '').split('?')[0] || 'dashboard';
+      let html = '';
+      let lastGroup = '';
+      for (const item of NAV) {
+        if (item.group && item.group !== lastGroup) {
+          lastGroup = item.group;
+          html += `<div class="px-3 pt-4 pb-1 text-[10px] font-bold uppercase tracking-wider" style="color: var(--color-muted);">${esc(item.group)}</div>`;
+        }
+        const active = current === item.id;
+        html += `
+        <a href="#/${item.id}" data-route="${item.id}"
+          class="admin-nav-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium mb-0.5 transition-colors ${active ? 'bg-[rgb(5,179,77,0.1)]' : ''}"
+          style="${active ? 'color: var(--color-primary);' : 'color: var(--color-muted);'}">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0">${item.icon}</svg>
+          <span class="truncate">${esc(item.label)}</span>
+        </a>`;
+      }
+      (document.getElementById('admin-nav') as HTMLElement).innerHTML = html;
+      (document.getElementById('admin-nav-mobile') as HTMLElement).innerHTML = html;
+      document.querySelectorAll('.admin-nav-item').forEach((a) => {
+        a.addEventListener('click', () => document.getElementById('sidebar-overlay')?.classList.add('hidden'));
+      });
+      const active = NAV.find((n) => n.id === current);
+      document.getElementById('admin-page-title')!.textContent = active ? active.label : 'Dashboard';
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // Login gate
+    // ─────────────────────────────────────────────────────────────
+    document.getElementById('gate-login-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const emailEl = document.getElementById('gate-email') as HTMLInputElement;
+      const pwEl = document.getElementById('gate-password') as HTMLInputElement;
+      const platformEl = document.getElementById('gate-platform') as HTMLSelectElement;
+      const errEl = document.getElementById('gate-error') as HTMLDivElement;
+      const btn = document.getElementById('gate-login-btn') as HTMLButtonElement;
+      errEl.classList.add('hidden');
+      if (!emailEl.value.trim() || !pwEl.value) {
+        errEl.textContent = 'Please enter your email and password.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = 'Signing in...';
+      try {
+        const res = await apiPost<{ success: boolean; token?: string; user?: any; error?: string }>(
+          '/api/auth/login',
+          { email: emailEl.value.trim(), password: pwEl.value, platform: platformEl.value || 'school' },
+          { auth: false },
+        );
+        if (!res?.token) {
+          errEl.textContent = res?.error || 'Login failed';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        setToken(res.token);
+        if (res.user?.email) {
+          document.getElementById('admin-email')!.textContent = res.user.email;
+          document.getElementById('admin-avatar')!.textContent = String(res.user.email).charAt(0).toUpperCase();
+        }
+        showApp();
+        route();
+        showToast('Signed in — BismiLLAH, welcome back.', 'success');
+      } catch (err: any) {
+        errEl.textContent = err?.message || 'Network error. Please try again.';
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sign In';
+      }
+    });
+
+    document.getElementById('admin-logout')?.addEventListener('click', async () => {
+      try { await apiPost('/api/auth/logout', {}); } catch { /* token cleared regardless */ }
+      setToken(null);
+      showGate();
+      showToast('Signed out.', 'info');
+    });
+
+    document.getElementById('sidebar-toggle')?.addEventListener('click', () => document.getElementById('sidebar-overlay')?.classList.remove('hidden'));
+    document.getElementById('sidebar-close')?.addEventListener('click', () => document.getElementById('sidebar-overlay')?.classList.add('hidden'));
+    document.getElementById('sidebar-overlay-bg')?.addEventListener('click', () => document.getElementById('sidebar-overlay')?.classList.add('hidden'));
+
+    // ─────────────────────────────────────────────────────────────
+    // Generic CRUD-table engine
+    // ─────────────────────────────────────────────────────────────
+    interface Field {
+      name: string; label: string;
+      type?: 'text' | 'textarea' | 'number' | 'date' | 'select' | 'checkbox' | 'json';
+      options?: string[]; required?: boolean; placeholder?: string; mono?: boolean; rows?: number;
+    }
+    interface Column { label: string; get: (row: any) => string; hideSm?: boolean; hideMd?: boolean; align?: 'right'; }
+    interface Resource {
+      route: string; title: string; singular: string;
+      columns: Column[]; fields: Field[]; help?: string; statusFilter?: string[];
+    }
+
+    function pageShell(title: string, subtitle: string, inner: string): string {
+      return `
+      <div class="mb-6">
+        <h2 class="text-lg font-bold">${esc(title)}</h2>
+        <p class="text-sm" style="color: var(--color-muted);">${esc(subtitle)}</p>
+      </div>
+      ${inner}`;
+    }
+
+    function crudTable(cfg: Resource): string {
+      const filterHtml = cfg.statusFilter
+        ? `<select id="crud-status-filter" class="input text-sm" style="max-width: 150px;">
+            <option value="">All statuses</option>
+            ${cfg.statusFilter.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join('')}
+          </select>`
+        : '';
+      return `
+      <div class="mb-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-1">
+          <div>
+            <h2 class="text-lg font-bold">${esc(cfg.title)}</h2>
+            ${cfg.help ? `<p class="text-sm" style="color: var(--color-muted);">${esc(cfg.help)}</p>` : ''}
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="crud-search" type="text" class="input text-sm" style="max-width: 180px;" placeholder="Search…" />
+            ${filterHtml}
+            <button id="crud-new" class="btn btn-primary text-sm">+ New ${esc(cfg.singular)}</button>
+            <button id="crud-refresh" class="btn btn-outline text-sm">Refresh</button>
+          </div>
+        </div>
+      </div>
+      <div class="card overflow-hidden" id="crud-table-card">
+        <div class="p-10 text-center text-sm" style="color: var(--color-muted);">Loading…</div>
+      </div>`;
+    }
+
+    function crudRowsHtml(cfg: Resource, rows: any[]): string {
+      if (!rows.length) return `<div class="p-8 text-center text-sm" style="color: var(--color-muted);">No ${esc(cfg.title.toLowerCase())} found. Create the first one with “+ New”.</div>`;
+      return `<div class="overflow-x-auto"><table class="w-full text-sm">
+        <thead><tr class="text-left" style="background: var(--color-background); color: var(--color-muted);">
+          ${cfg.columns.map((c) => `<th class="p-4 font-medium ${c.hideSm ? 'hidden sm:table-cell' : ''} ${c.hideMd ? 'hidden md:table-cell' : ''} ${c.align === 'right' ? 'text-right' : ''}">${esc(c.label)}</th>`).join('')}
+          <th class="p-4 font-medium text-right">Actions</th>
+        </tr></thead>
+        <tbody>${rows.map((row) => `
+          <tr data-row-id="${esc(row.id)}" style="border-top: 1px solid var(--color-border);">
+            ${cfg.columns.map((c) => `<td class="p-4 ${c.hideSm ? 'hidden sm:table-cell' : ''} ${c.hideMd ? 'hidden md:table-cell' : ''} ${c.align === 'right' ? 'text-right' : ''}">${c.get(row)}</td>`).join('')}
+            <td class="p-4 text-right whitespace-nowrap">
+              <button class="text-xs font-medium mr-3" style="color: var(--color-primary);" data-edit="${esc(row.id)}">Edit</button>
+              <button class="text-xs font-medium" style="color: #DC2626;" data-delete="${esc(row.id)}">Delete</button>
+            </td>
+          </tr>`).join('')}
+        </tbody></table></div>`;
+    }
+
+    function modalFieldHtml(f: Field, value: any): string {
+      const id = 'mf-' + f.name;
+      const requiredMark = f.required ? ' *' : '';
+      if (f.type === 'textarea' || f.type === 'json') {
+        return `<div><label for="${id}" class="block text-sm font-medium mb-1">${esc(f.label)}${requiredMark}</label>
+          <textarea id="${id}" name="${f.name}" rows="${f.rows ?? (f.type === 'json' ? 8 : 4)}" class="input ${f.mono ? 'font-mono text-xs' : ''}" placeholder="${esc(f.placeholder || '')}">${esc(value ?? '')}</textarea>
+          <p class="field-error hidden text-xs mt-1" style="color: #DC2626;"></p></div>`;
+      }
+      if (f.type === 'select') {
+        return `<div><label for="${id}" class="block text-sm font-medium mb-1">${esc(f.label)}${requiredMark}</label>
+          <select id="${id}" name="${f.name}" class="input">
+            <option value="">Select…</option>
+            ${(f.options ?? []).map((o) => `<option value="${esc(o)}" ${value === o ? 'selected' : ''}>${esc(String(o).replace(/-/g, ' '))}</option>`).join('')}
+          </select>
+          <p class="field-error hidden text-xs mt-1" style="color: #DC2626;"></p></div>`;
+      }
+      if (f.type === 'checkbox') {
+        return `<label class="flex items-center gap-2 text-sm font-medium"><input id="${id}" name="${f.name}" type="checkbox" ${value ? 'checked' : ''} class="w-4 h-4" /> ${esc(f.label)}</label>`;
+      }
+      const inputType = f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text';
+      return `<div><label for="${id}" class="block text-sm font-medium mb-1">${esc(f.label)}${requiredMark}</label>
+        <input id="${id}" name="${f.name}" type="${inputType}" value="${esc(value ?? '')}" class="input" placeholder="${esc(f.placeholder || '')}" />
+        <p class="field-error hidden text-xs mt-1" style="color: #DC2626;"></p></div>`;
+    }
+
+    function openCrudModal(cfg: Resource, existing: any | null, onSaved: () => void) {
+      const modal = document.getElementById('crud-modal')!;
+      const form = document.getElementById('crud-modal-form') as HTMLFormElement;
+      document.getElementById('crud-modal-title')!.textContent = (existing ? 'Edit ' : 'New ') + cfg.singular;
+      form.innerHTML = cfg.fields.map((f) => modalFieldHtml(f, existing ? existing[f.name] : undefined)).join('') +
+        `<div class="flex gap-3 pt-2">
+          <button type="submit" class="btn btn-primary flex-1">${existing ? 'Save Changes' : 'Create'}</button>
+          <button type="button" id="crud-modal-cancel" class="btn btn-ghost">Cancel</button>
+        </div>
+        <p id="crud-modal-error" class="hidden text-sm p-3 rounded-lg" style="background: rgb(220,38,38,0.1); color: #DC2626;"></p>`;
+
+      form.onsubmit = async (ev) => {
+        ev.preventDefault();
+        const errEl = document.getElementById('crud-modal-error') as HTMLDivElement;
+        errEl.classList.add('hidden');
+        const payload: Record<string, unknown> = {};
+        let invalid = '';
+        for (const f of cfg.fields) {
+          const el = document.getElementById('mf-' + f.name) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null;
+          if (!el) continue;
+          if (f.type === 'checkbox') { payload[f.name] = (el as HTMLInputElement).checked; continue; }
+          const raw = el.value;
+          if (f.type === 'json') {
+            if (!raw.trim()) { payload[f.name] = undefined; continue; }
+            try { payload[f.name] = JSON.parse(raw); }
+            catch { invalid = invalid || f.label + ' must be valid JSON.'; }
+            continue;
+          }
+          if (f.type === 'number') { payload[f.name] = raw === '' ? undefined : Number(raw); continue; }
+          payload[f.name] = raw === '' ? undefined : raw;
+          if (f.required && !raw.trim()) invalid = invalid || f.label + ' is required.';
+        }
+        for (const f of cfg.fields) {
+          const el = document.getElementById('mf-' + f.name);
+          const err = el?.closest('div')?.querySelector('.field-error') as HTMLElement | null;
+          if (err) {
+            const msg = f.required && f.type !== 'checkbox' && !(el as HTMLInputElement).value.trim() ? f.label + ' is required.' : '';
+            err.textContent = msg;
+            err.classList.toggle('hidden', !msg);
+          }
+        }
+        if (invalid) { errEl.textContent = invalid; errEl.classList.remove('hidden'); return; }
+
+        const submitBtn = form.querySelector('button[type="submit"]') as HTMLButtonElement;
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Saving…';
+        try {
+          if (existing?.id) await apiPatch(cfg.route + '?id=' + encodeURIComponent(existing.id), payload);
+          else await apiPost(cfg.route, payload);
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          showToast(cfg.singular + (existing ? ' updated.' : ' created.'), 'success');
+          onSaved();
+        } catch (err: any) {
+          errEl.textContent = err?.message || 'Save failed.';
+          errEl.classList.remove('hidden');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = existing ? 'Save Changes' : 'Create';
+        }
+      };
+
+      document.getElementById('crud-modal-cancel')!.addEventListener('click', () => { modal.classList.add('hidden'); modal.classList.remove('flex'); });
+      document.getElementById('crud-modal-close')!.addEventListener('click', () => { modal.classList.add('hidden'); modal.classList.remove('flex'); });
+      document.getElementById('crud-modal-bg')!.addEventListener('click', () => { modal.classList.add('hidden'); modal.classList.remove('flex'); });
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    async function extractList(route: string): Promise<any[]> {
+      const res = await apiGet<{ success: boolean; data: any }>(route);
+      const d = res?.data;
+      if (Array.isArray(d)) return d;
+      if (d && Array.isArray(d.items)) return d.items;
+      if (d && Array.isArray(d.rows)) return d.rows;
+      return [];
+    }
+
+    function bindCrud(cfg: Resource) {
+      const cardEl = document.getElementById('crud-table-card') as HTMLDivElement;
+      const searchEl = document.getElementById('crud-search') as HTMLInputElement;
+      const filterEl = document.getElementById('crud-status-filter') as HTMLSelectElement | null;
+      let rows: any[] = [];
+      const searchKeys = cfg.fields.map((f) => f.name).concat(['id', 'title', 'name', 'slug', 'firstName', 'lastName', 'email', 'status', 'reference', 'bookingNumber']);
+
+      function render() {
+        let visible = rows;
+        const status = filterEl?.value || '';
+        if (status) visible = visible.filter((r) => String(r?.status ?? '') === status);
+        const q = (searchEl?.value || '').trim().toLowerCase();
+        if (q) visible = visible.filter((r) => searchKeys.some((k) => String(r?.[k] ?? '').toLowerCase().includes(q)));
+        cardEl.innerHTML = crudRowsHtml(cfg, visible);
+        cardEl.querySelectorAll('[data-edit]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = (btn as HTMLElement).dataset.edit;
+            const item = rows.find((r) => String(r.id) === String(id));
+            if (item) openCrudModal(cfg, item, load);
+          });
+        });
+        cardEl.querySelectorAll('[data-delete]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = (btn as HTMLElement).dataset.delete;
+            showConfirm('Delete this ' + cfg.singular.toLowerCase() + '? This cannot be undone.', async () => {
+              try {
+                await apiDelete(cfg.route + '?id=' + encodeURIComponent(id!));
+                showToast(cfg.singular + ' deleted.', 'success');
+                load();
+              } catch (err: any) { showToast(err?.message || 'Delete failed.', 'error'); }
+            }, 'Delete');
+          });
+        });
+      }
+
+      async function load() {
+        cardEl.innerHTML = `<div class="p-10 text-center text-sm" style="color: var(--color-muted);">Loading…</div>`;
+        try {
+          rows = await extractList(cfg.route);
+          render();
+        } catch (err) {
+          const msg = err instanceof ApiError ? err.message : 'Failed to load ' + cfg.title.toLowerCase() + '.';
+          cardEl.innerHTML = `<div class="p-8 text-center text-sm" role="alert"><p style="color:#b91c1c;font-weight:600">${esc(msg)}</p></div>`;
+        }
+      }
+
+      document.getElementById('crud-new')?.addEventListener('click', () => openCrudModal(cfg, null, load));
+      document.getElementById('crud-refresh')?.addEventListener('click', load);
+      searchEl?.addEventListener('input', render);
+      filterEl?.addEventListener('change', render);
+      load();
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // Column/field helpers + resource configs
+    // ─────────────────────────────────────────────────────────────
+    const badge = (v: any) => `<span class="badge">${esc(v ?? '-')}</span>`;
+    const primaryBadge = (v: any) => `<span class="badge badge-primary">${esc(v ?? '-')}</span>`;
+    const accentBadge = (v: any) => `<span class="badge badge-accent">${esc(v ?? '-')}</span>`;
+    const dstr = (d: any) => (d ? new Date(d).toLocaleDateString() : '-');
+    const yesNo = (v: any) => (v ? primaryBadge('yes') : badge('no'));
+
+    const S = '/api/admin/school';
+    const M = '/api/admin/masjid';
+    const C = '/api/admin/charity';
+    const T = '/api/admin/travels';
+
+    const contentFields: Field[] = [
+      { name: 'title', label: 'Title', required: true },
+      { name: 'slug', label: 'Slug', placeholder: 'about' },
+      { name: 'content', label: 'Content (markdown)', type: 'textarea', rows: 10, mono: true },
+      { name: 'status', label: 'Status', type: 'select', options: ['published', 'draft'] },
+    ];
+    const contentColumns: Column[] = [
+      { label: 'Title', get: (r) => `<span class="font-medium">${esc(r.title)}</span>` },
+      { label: 'Slug', get: (r) => esc(r.slug || '-'), hideSm: true },
+      { label: 'Status', get: (r) => (r.status === 'published' ? primaryBadge(r.status) : badge(r.status)), align: 'right' },
+    ];
+    const blogFields: Field[] = [
+      { name: 'title', label: 'Title', required: true },
+      { name: 'slug', label: 'Slug' },
+      { name: 'category', label: 'Category' },
+      { name: 'excerpt', label: 'Excerpt', type: 'textarea', rows: 2 },
+      { name: 'content', label: 'Content (markdown)', type: 'textarea', rows: 10, mono: true },
+      { name: 'featuredImageUrl', label: 'Featured Image URL' },
+      { name: 'authorName', label: 'Author Name' },
+      { name: 'publishedAt', label: 'Published At', type: 'date' },
+      { name: 'status', label: 'Status', type: 'select', options: ['published', 'draft', 'archived'] },
+    ];
+    const blogColumns: Column[] = [
+      { label: 'Title', get: (r) => `<span class="font-medium">${esc(r.title)}</span>` },
+      { label: 'Category', get: (r) => esc(r.category || '-'), hideSm: true },
+      { label: 'Published', get: (r) => dstr(r.publishedAt), hideMd: true },
+      { label: 'Status', get: (r) => (r.status === 'published' ? primaryBadge(r.status) : badge(r.status)), align: 'right' },
+    ];
+
+    const RESOURCES: Record<string, Resource> = {
+      // ── SCHOOL ──
+      'school/students': {
+        route: S + '/students', title: 'Students', singular: 'Student',
+        statusFilter: ['active', 'inactive', 'graduated'],
+        columns: [
+          { label: 'Student', get: (r) => `<span class="font-medium">${esc(r.firstName)} ${esc(r.lastName)}</span>` },
+          { label: 'Student ID', get: (r) => esc(r.studentId || r.id), hideSm: true },
+          { label: 'Class', get: (r) => esc(r.className || '-'), hideSm: true },
+          { label: 'Guardian', get: (r) => esc(r.guardianName || '-'), hideMd: true },
+          { label: 'Status', get: (r) => (r.enrollmentStatus === 'active' ? primaryBadge(r.enrollmentStatus) : badge(r.enrollmentStatus)), align: 'right' },
+        ],
+        fields: [
+          { name: 'firstName', label: 'First Name', required: true },
+          { name: 'lastName', label: 'Last Name', required: true },
+          { name: 'studentId', label: 'Student ID' },
+          { name: 'className', label: 'Class' },
+          { name: 'gender', label: 'Gender', type: 'select', options: ['male', 'female'] },
+          { name: 'guardianName', label: 'Guardian Name' },
+          { name: 'guardianPhone', label: 'Guardian Phone' },
+          { name: 'guardianEmail', label: 'Guardian Email' },
+          { name: 'enrollmentStatus', label: 'Enrollment Status', type: 'select', options: ['active', 'inactive', 'graduated'] },
+        ],
+      },
+      'school/staff': {
+        route: S + '/staff', title: 'Staff', singular: 'Staff Member',
+        columns: [
+          { label: 'Name', get: (r) => `<span class="font-medium">${esc(r.name || [r.firstName, r.lastName].filter(Boolean).join(' '))}</span>` },
+          { label: 'Title', get: (r) => esc(r.title || r.role || '-'), hideSm: true },
+          { label: 'Department', get: (r) => esc(r.department || '-'), hideMd: true },
+          { label: 'Status', get: (r) => (r.status === 'active' ? primaryBadge(r.status) : badge(r.status)), align: 'right' },
+        ],
+        fields: [
+          { name: 'name', label: 'Full Name', required: true },
+          { name: 'title', label: 'Title' },
+          { name: 'role', label: 'Role' },
+          { name: 'department', label: 'Department' },
+          { name: 'email', label: 'Email' },
+          { name: 'phone', label: 'Phone' },
+          { name: 'qualifications', label: 'Qualifications' },
+          { name: 'photoUrl', label: 'Photo URL' },
+          { name: 'status', label: 'Status', type: 'select', options: ['active', 'inactive'] },
+        ],
+      },
+      'school/classes': {
+        route: S + '/classes', title: 'Classes', singular: 'Class',
+        columns: [
+          { label: 'Class', get: (r) => `<span class="font-medium">${esc(r.name)}</span>` },
+          { label: 'Level', get: (r) => esc(r.level || '-'), hideSm: true },
+          { label: 'Teacher', get: (r) => esc(r.teacherName || '-'), hideMd: true },
+          { label: 'Enrollment', get: (r) => `${r.currentEnrollment ?? 0}/${r.capacity ?? 30}`, align: 'right' },
+          { label: 'Active', get: (r) => yesNo(r.active), align: 'right' },
+        ],
+        fields: [
+          { name: 'name', label: 'Class Name', required: true },
+          { name: 'level', label: 'Level' },
+          { name: 'teacherName', label: 'Teacher' },
+          { name: 'schedule', label: 'Schedule' },
+          { name: 'room', label: 'Room' },
+          { name: 'capacity', label: 'Capacity', type: 'number' },
+          { name: 'currentEnrollment', label: 'Current Enrollment', type: 'number' },
+          { name: 'description', label: 'Description', type: 'textarea' },
+          { name: 'active', label: 'Active', type: 'checkbox' },
+        ],
+      },
+      'school/programs': {
+        route: S + '/programs', title: 'Programs', singular: 'Program',
+        columns: [
+          { label: 'Program', get: (r) => `<span class="font-medium">${esc(r.title)}</span>` },
+          { label: 'Category', get: (r) => esc(r.category || '-'), hideSm: true },
+          { label: 'Duration', get: (r) => esc(r.duration || '-'), hideMd: true },
+          { label: 'Status', get: (r) => (r.status === 'open' ? primaryBadge(r.status) : badge(r.status)), align: 'right' },
+        ],
+        fields: [
+          { name: 'title', label: 'Title', required: true },
+          { name: 'slug', label: 'Slug' },
+          { name: 'category', label: 'Category' },
+          { name: 'duration', label: 'Duration' },
+          { name: 'ageRange', label: 'Age Range' },
+          { name: 'shortDescription', label: 'Short Description', type: 'textarea', rows: 2 },
+          { name: 'description', label: 'Description (markdown)', type: 'textarea', rows: 6, mono: true },
+          { name: 'imageUrl', label: 'Image URL' },
+          { name: 'status', label: 'Status', type: 'select', options: ['open', 'closed', 'upcoming'] },
+        ],
+      },
+      'school/courses': {
+        route: S + '/courses', title: 'Courses', singular: 'Course',
+        columns: [
+          { label: 'Course', get: (r) => `<span class="font-medium">${esc(r.title)}</span>` },
+          { label: 'Subject', get: (r) => esc(r.subject || '-'), hideSm: true },
+          { label: 'Grade', get: (r) => esc(r.gradeLevel || '-'), hideMd: true },
+          { label: 'Status', get: (r) => badge(r.status || 'active'), align: 'right' },
+        ],
+        fields: [
+          { name: 'title', label: 'Title', required: true },
+          { name: 'slug', label: 'Slug' },
+          { name: 'subject', label: 'Subject' },
+          { name: 'gradeLevel', label: 'Grade Level' },
+          { name: 'level', label: 'Level' },
+          { name: 'teacherName', label: 'Teacher' },
+          { name: 'description', label: 'Description (markdown)', type: 'textarea', rows: 6, mono: true },
+          { name: 'imageUrl', label: 'Image URL' },
+          { name: 'status', label: 'Status', type: 'select', options: ['active', 'inactive', 'archived'] },
+        ],
+      },
+      'school/lessons': {
+        route: S + '/lessons', title: 'Lessons', singular: 'Lesson',
+        columns: [
+          { label: 'Lesson', get: (r) => `<span class="font-medium">${esc(r.title)}</span>` },
+          { label: 'Course', get: (r) => esc(r.courseName || r.courseId || '-'), hideSm: true },
+          { label: 'Order', get: (r) => esc(r.order ?? r.orderIndex ?? '-'), align: 'right' },
+        ],
+        fields: [
+          { name: 'title', label: 'Title', required: true },
+          { name: 'courseId', label: 'Course ID' },
+          { name: 'courseName', label: 'Course Name' },
+          { name: 'duration', label: 'Duration' },
+          { name: 'order', label: 'Order', type: 'number' },
+          { name: 'content', label: 'Content (markdown)', type: 'textarea', rows: 8, mono: true },
+        ],
+      },
+      'school/quizzes': {
+        route: S + '/quizzes', title: 'Quizzes', singular: 'Quiz',
+        columns: [
+          { label: 'Quiz', get: (r) => `<span class="font-medium">${esc(r.title)}</span>` },
+          { label: 'Course', get: (r) => esc(r.courseName || r.courseId || '-'), hideSm: true },
+          { label: 'Due', get: (r) => dstr(r.dueDate), hideMd: true },
+        ],
+        fields: [
+          { name: 'title', label: 'Title', required: true },
+          { name: 'courseId', label: 'Course ID' },
+          { name: 'courseName', label: 'Course Name' },
+          { name: 'dueDate', label: 'Due Date', type: 'date' },
+          { name: 'questions', label: 'Questions (JSON array)', type: 'json' },
+        ],
+      },
+      'school/assignments': {
+        route: S + '/assignments', title: 'Assignments', singular: 'Assignment',
+        columns: [
+          { label: 'Assignment', get: (r) => `<span class="font-medium">${esc(r.title)}</span>` },
+          { label: 'Course', get: (r) => esc(r.courseName || r.courseId || '-'), hideSm: true },
+          { label: 'Due', get: (r) => dstr(r.dueDate), hideMd: true },
+        ],
+        fields: [
+          { name: 'title', label: 'Title', required: true },
+          { name: 'courseId', label: 'Course ID' },
+          { name: 'courseName', label: 'Course Name' },
+          { name: 'dueDate', label: 'Due Date', type: 'date' },
+          { name: 'description', label: 'Description', type: 'textarea' },
+        ],
+      },
+      'school/exams': {
+        route: S + '/exams', title: 'Exams', singular: 'Exam',
+        columns: [
+          { label: 'Exam', get: (r) => `<span class="font-medium">${esc(r.title)}</span>` },
+          { label: 'Class', get: (r) => esc(r.className || '-'), hideSm: true },
+          { label: 'Date', get: (r) => dstr(r.date), hideMd: true },
+          { label: 'Status', get: (r) => badge(r.status || '-'), align: 'right' },
+        ],
+        fields: [
+          { name: 'title', label: 'Title', required: true },
+          { name: 'className', label: 'Class' },
+          { name: 'subject', label: 'Subject' },
+          { name: 'date', label: 'Date', type: 'date' },
+          { name: 'startTime', label: 'Start Time' },
+          { name: 'endTime', label: 'End Time' },
+          { name: 'room', label: 'Room' },
+          { name: 'status', label: 'Status', type: 'select', options: ['scheduled', 'ongoing', 'completed'] },
+        ],
+      },
+      'school/admissions': {
+        route: S + '/admissions', title: 'Admissions', singular: 'Application',
+        statusFilter: ['pending', 'approved', 'rejected', 'waitlisted'],
+        columns: [
+          { label: 'Applicant', get: (r) => `<span class="font-medium">${esc(r.studentFirstName)} ${esc(r.studentLastName)}</span>` },
+          { label: 'Class', get: (r) => esc(r.appliedClass || '-'), hideSm: true },
+          { label: 'Guardian', get: (r) => esc(r.guardianName || '-'), hideMd: true },
+          { label: 'Submitted', get: (r) => dstr(r.submittedAt || r.createdAt), hideMd: true },
+          { label: 'Status', get: (r) => accentBadge(r.status), align: 'right' },
+        ],
+        fields: [
+          { name: 'studentFirstName', label: 'Student First Name', required: true },
+          { name: 'studentLastName', label: 'Student Last Name', required: true },
+          { name: 'dateOfBirth', label: 'Date of Birth', type: 'date' },
+          { name: 'gender', label: 'Gender', type: 'select', options: ['male', 'female'] },
+          { name: 'appliedClass', label: 'Applied Class' },
+          { name: 'guardianName', label: 'Guardian Name' },
+          { name: 'guardianEmail', label: 'Guardian Email' },
+          { name: 'guardianPhone', label: 'Guardian Phone' },
+          { name: 'previousSchool', label: 'Previous School' },
+          { name: 'notes', label: 'Notes', type: 'textarea' },
+          { name: 'status', label: 'Status', type: 'select', options: ['pending', 'approved', 'rejected', 'waitlisted'] },
+        ],
+      },
+      'school/payments': {
+        route: S + '/payments', title: 'Payments & Invoices', singular: 'Payment Record',
+        statusFilter: ['pending', 'completed', 'success', 'failed'],
+        columns: [
+          { label: 'Reference', get: (r) => `<span class="font-medium">${esc(r.reference || r.id)}</span>` },
+          { label: 'Student', get: (r) => esc(r.studentName || r.studentId || '-'), hideSm: true },
+          { label: 'Amount', get: (r) => fmtMoney(r.amount), align: 'right' },
+          { label: 'Status', get: (r) => (['completed', 'success'].includes(r.status) ? primaryBadge(r.status) : badge(r.status)), align: 'right' },
+        ],
+        fields: [
+          { name: 'studentId', label: 'Student ID' },
+          { name: 'reference', label: 'Reference' },
+          { name: 'description', label: 'Description' },
+          { name: 'amount', label: 'Amount', type: 'number' },
+          { name: 'method', label: 'Method', type: 'select', options: ['paystack', 'bank_transfer', 'cash'] },
+          { name: 'status', label: 'Status', type: 'select', options: ['pending', 'completed', 'failed'] },
+        ],
+        help: 'Payments and school-fee invoices for the shop/fees ledger.',
+      },
+      'school/shop': {
+        route: S + '/shop', title: 'Shop Products', singular: 'Product',
+        columns: [
+          { label: 'Product', get: (r) => `<span class="font-medium">${esc(r.name || r.title)}</span>` },
+          { label: 'Category', get: (r) => esc(r.category || '-'), hideSm: true },
+          { label: 'Price', get: (r) => fmtMoney(r.price), align: 'right' },
+          { label: 'Stock', get: (r) => esc(r.stock ?? r.stockQuantity ?? '-'), align: 'right' },
+        ],
+        fields: [
+          { name: 'name', label: 'Name', required: true },
+          { name: 'title', label: 'Title' },
+          { name: 'slug', label: 'Slug' },
+          { name: 'category', label: 'Category' },
+          { name: 'price', label: 'Price', type: 'number' },
+          { name: 'stock', label: 'Stock', type: 'number' },
+          { name: 'imageUrl', label: 'Image URL' },
+          { name: 'description', label: 'Description', type: 'textarea' },
+        ],
+      },
+      'school/orders': {
+        route: S + '/shop', title: 'Shop Orders', singular: 'Order',
+        statusFilter: ['pending', 'paid', 'completed', 'cancelled'],
+        columns: [
+          { label: 'Reference', get: (r) => `<span class="font-medium">${esc(r.reference || r.orderNumber || r.id)}</span>` },
+          { label: 'Customer', get: (r) => esc(r.name || r.customerName || '-'), hideSm: true },
+          { label: 'Total', get: (r) => fmtMoney(r.total ?? r.totalAmount ?? r.amount), align: 'right' },
+          { label: 'Status', get: (r) => badge(r.status || '-'), align: 'right' },
+        ],
+        fields: [
+          { name: 'reference', label: 'Reference' },
+          { name: 'name', label: 'Customer Name' },
+          { name: 'email', label: 'Email' },
+          { name: 'status', label: 'Status', type: 'select', options: ['pending', 'paid', 'completed', 'cancelled'] },
+        ],
+        help: 'Orders are read from the shop endpoint — edit the status as they progress.',
+      },
+      'school/library': {
+        route: S + '/library', title: 'Library Books', singular: 'Book',
+        columns: [
+          { label: 'Title', get: (r) => `<span class="font-medium">${esc(r.title)}</span>` },
+          { label: 'Author', get: (r) => esc(r.author || '-'), hideSm: true },
+          { label: 'Category', get: (r) => esc(r.category || '-'), hideMd: true },
+          { label: 'Copies', get: (r) => esc(r.copies ?? '-'), align: 'right' },
+        ],
+        fields: [
+          { name: 'title', label: 'Title', required: true },
+          { name: 'slug', label: 'Slug' },
+          { name: 'author', label: 'Author' },
+          { name: 'category', label: 'Category' },
+          { name: 'isbn', label: 'ISBN' },
+          { name: 'copies', label: 'Copies', type: 'number' },
+          { name: 'coverImageUrl', label: 'Cover Image URL' },
+          { name: 'description', label: 'Description', type: 'textarea' },
+        ],
+      },
+      'school/content': { route: S + '/content', title: 'Pages & Content', singular: 'Page', columns: contentColumns, fields: contentFields },
+      'school/blog': { route: S + '/blog', title: 'Blog Posts', singular: 'Post', columns: blogColumns, fields: blogFields, statusFilter: ['published', 'draft', 'archived'] },
+      'school/wiki': {
+        route: S + '/wiki', title: 'Wiki Articles', singular: 'Article',
+        columns: [
+          { label: 'Title', get: (r) => `<span class="font-medium">${esc(r.title)}</span>` },
+          { label: 'Category', get: (r) => esc(r.category || '-'), hideSm: true },
+          { label: 'Updated', get: (r) => dstr(r.updatedAt || r.createdAt), hideMd: true },
+        ],
+        fields: [
+          { name: 'title', label: 'Title', required: true },
+          { name: 'slug', label: 'Slug' },
+          { name: 'category', label: 'Category' },
+          { name: 'excerpt', label: 'Excerpt', type: 'textarea', rows: 2 },
+          { name: 'content', label: 'Content (markdown)', type: 'textarea', rows: 10, mono: true },
+        ],
+      },
+      'school/gallery': {
+        route: S + '/gallery', title: 'Media Gallery', singular: 'Album',
+        columns: [
+          { label: 'Album', get: (r) => `<span class="font-medium">${esc(r.title || r.name)}</span>` },
+          { label: 'Cover', get: (r) => (r.coverImageUrl ? '<span style="color: var(--color-primary);">set</span>' : '-'), hideSm: true },
+          { label: 'Photos', get: (r) => esc(Array.isArray(r.images) ? r.images.length : (r.imageCount ?? '-')), align: 'right' },
+        ],
+        fields: [
+          { name: 'title', label: 'Title', required: true },
+          { name: 'coverImageUrl', label: 'Cover Image URL' },
+          { name: 'images', label: 'Images (JSON array of URLs)', type: 'json' },
+          { name: 'description', label: 'Description', type: 'textarea' },
+        ],
+      },
+
+      // ── MASJID ──
+      'masjid/content': { route: M + '/content', title: 'Pages & Content', singular: 'Page', columns: contentColumns, fields: contentFields },
+      'masjid/audios': {
+        route: M + '/audios', title: 'Audio Library', singular: 'Audio',
+        columns: [
+          { label: 'Title', get: (r) => `<span class="font-medium">${esc(r.title)}</span>` },
+          { label: 'Speaker', get: (r) => esc(r.speaker || r.reciter || '-'), hideSm: true },
+          { label: 'Category', get: (r) => esc(r.category || '-'), hideMd: true },
+        ],
+        fields: [
+          { name: 'title', label: 'Title', required: true },
+          { name: 'slug', label: 'Slug' },
+          { name: 'speaker', label: 'Speaker' },
+          { name: 'reciter', label: 'Reciter' },
+          { name: 'category', label: 'Category' },
+          { name: 'audioUrl', label: 'Audio URL' },
+          { name: 'description', label: 'Description', type: 'textarea' },
+        ],
+      },
+      'masjid/videos': {
+        route: M + '/videos', title: 'Video Library', singular: 'Video',
+        columns: [
+          { label: 'Title', get: (r) => `<span class="font-medium">${esc(r.title)}</span>` },
+          { label: 'Speaker', get: (r) => esc(r.speaker || '-'), hideSm: true },
+          { label: 'Category', get: (r) => esc(r.category || '-'), hideMd: true },
+        ],
+        fields: [
+          { name: 'title', label: 'Title', required: true },
+          { name: 'slug', label: 'Slug' },
+          { name: 'speaker', label: 'Speaker' },
+          { name: 'category', label: 'Category' },
+          { name: 'videoUrl', label: 'Video URL' },
+          { name: 'thumbnailUrl', label: 'Thumbnail URL' },
+          { name: 'description', label: 'Description', type: 'textarea' },
+        ],
+      },
+      'masjid/bookstore': {
+        route: M + '/bookstore', title: 'Bookstore', singular: 'Book',
+        columns: [
+          { label: 'Title', get: (r) => `<span class="font-medium">${esc(r.title)}</span>` },
+          { label: 'Author', get: (r) => esc(r.author || '-'), hideSm: true },
+          { label: 'Price', get: (r) => fmtMoney(r.price), align: 'right' },
+        ],
+        fields: [
+          { name: 'title', label: 'Title', required: true },
+          { name: 'slug', label: 'Slug' },
+          { name: 'author', label: 'Author' },
+          { name: 'category', label: 'Category' },
+          { name: 'price', label: 'Price', type: 'number' },
+          { name: 'coverImageUrl', label: 'Cover Image URL' },
+          { name: 'description', label: 'Description', type: 'textarea' },
+        ],
+      },
+      'masjid/events': {
+        route: M + '/events', title: 'Events', singular: 'Event',
+        columns: [
+          { label: 'Event', get: (r) => `<span class="font-medium">${esc(r.title)}</span>` },
+          { label: 'Start', get: (r) => dstr(r.startDate), hideSm: true },
+          { label: 'Location', get: (r) => esc(r.location || '-'), hideMd: true },
+        ],
+        fields: [
+          { name: 'title', label: 'Title', required: true },
+          { name: 'slug', label: 'Slug' },
+          { name: 'startDate', label: 'Start Date', type: 'date' },
+          { name: 'endDate', label: 'End Date', type: 'date' },
+          { name: 'location', label: 'Location' },
+          { name: 'imageUrl', label: 'Image URL' },
+          { name: 'description', label: 'Description', type: 'textarea' },
+        ],
+      },
+      'masjid/blog': { route: M + '/blog', title: 'Blog Posts', singular: 'Post', columns: blogColumns, fields: blogFields, statusFilter: ['published', 'draft', 'archived'] },
+      'masjid/donations': {
+        route: M + '/donations', title: 'Donations', singular: 'Donation',
+        columns: [
+          { label: 'Donor', get: (r) => `<span class="font-medium">${esc(r.isAnonymous ? 'Anonymous' : r.name)}</span>` },
+          { label: 'Category', get: (r) => accentBadge(r.category), hideSm: true },
+          { label: 'Amount', get: (r) => fmtMoney(r.amount), align: 'right' },
+          { label: 'Status', get: (r) => badge(r.status || '-'), align: 'right' },
+        ],
+        fields: [
+          { name: 'name', label: 'Donor Name' },
+          { name: 'email', label: 'Email' },
+          { name: 'amount', label: 'Amount', type: 'number' },
+          { name: 'category', label: 'Category', type: 'select', options: ['zakaat', 'sadaqah', 'waqf', 'construction', 'operational', 'emergency'] },
+          { name: 'method', label: 'Method', type: 'select', options: ['paystack', 'bank_transfer', 'cash'] },
+          { name: 'reference', label: 'Reference' },
+          { name: 'isAnonymous', label: 'Anonymous', type: 'checkbox' },
+          { name: 'status', label: 'Status', type: 'select', options: ['pending', 'completed', 'failed'] },
+        ],
+      },
+      'masjid/campaigns': {
+        route: M + '/donation-campaigns', title: 'Donation Campaigns', singular: 'Campaign',
+        columns: [
+          { label: 'Campaign', get: (r) => `<span class="font-medium">${esc(r.title)}</span>` },
+          { label: 'Raised', get: (r) => fmtMoney(r.raisedAmount), hideSm: true, align: 'right' },
+          { label: 'Goal', get: (r) => fmtMoney(r.goalAmount), align: 'right' },
+          { label: 'Status', get: (r) => badge(r.status || '-'), align: 'right' },
+        ],
+        fields: [
+          { name: 'title', label: 'Title', required: true },
+          { name: 'slug', label: 'Slug' },
+          { name: 'goalAmount', label: 'Goal Amount', type: 'number' },
+          { name: 'raisedAmount', label: 'Raised Amount', type: 'number' },
+          { name: 'imageUrl', label: 'Image URL' },
+          { name: 'description', label: 'Description', type: 'textarea' },
+          { name: 'status', label: 'Status', type: 'select', options: ['active', 'paused', 'completed'] },
+        ],
+      },
+      'masjid/live-streams': {
+        route: M + '/live-streams', title: 'Live Streams', singular: 'Stream',
+        columns: [
+          { label: 'Title', get: (r) => `<span class="font-medium">${esc(r.title)}</span>` },
+          { label: 'Live', get: (r) => (r.isLive ? '<span class="badge" style="background: rgb(220,38,38,0.12); color: #DC2626;">● LIVE</span>' : badge('offline')), align: 'right' },
+        ],
+        fields: [
+          { name: 'title', label: 'Title', required: true },
+          { name: 'streamUrl', label: 'Stream URL' },
+          { name: 'description', label: 'Description', type: 'textarea' },
+          { name: 'isLive', label: 'Currently Live', type: 'checkbox' },
+        ],
+      },
+
+      // ── CHARITY ──
+      'charity/content': { route: C + '/content', title: 'Pages & Content', singular: 'Page', columns: contentColumns, fields: contentFields },
+      'charity/campaigns': {
+        route: C + '/campaigns', title: 'Campaigns', singular: 'Campaign',
+        columns: [
+          { label: 'Campaign', get: (r) => `<span class="font-medium">${esc(r.title)}</span>` },
+          { label: 'Category', get: (r) => esc(r.category || '-'), hideSm: true },
+          { label: 'Raised', get: (r) => fmtMoney(r.raisedAmount), hideMd: true, align: 'right' },
+          { label: 'Goal', get: (r) => fmtMoney(r.goalAmount), align: 'right' },
+        ],
+        fields: [
+          { name: 'title', label: 'Title', required: true },
+          { name: 'slug', label: 'Slug' },
+          { name: 'category', label: 'Category' },
+          { name: 'goalAmount', label: 'Goal Amount', type: 'number' },
+          { name: 'raisedAmount', label: 'Raised Amount', type: 'number' },
+          { name: 'imageUrl', label: 'Image URL' },
+          { name: 'description', label: 'Description', type: 'textarea' },
+          { name: 'status', label: 'Status', type: 'select', options: ['active', 'paused', 'completed'] },
+        ],
+      },
+      'charity/donations': {
+        route: C + '/donations', title: 'Donations', singular: 'Donation',
+        columns: [
+          { label: 'Donor', get: (r) => `<span class="font-medium">${esc(r.isAnonymous ? 'Anonymous' : r.name)}</span>` },
+          { label: 'Category', get: (r) => esc(r.category || '-'), hideSm: true },
+          { label: 'Amount', get: (r) => fmtMoney(r.amount), align: 'right' },
+          { label: 'Status', get: (r) => badge(r.status || '-'), align: 'right' },
+        ],
+        fields: [
+          { name: 'name', label: 'Donor Name' },
+          { name: 'email', label: 'Email' },
+          { name: 'amount', label: 'Amount', type: 'number' },
+          { name: 'category', label: 'Category' },
+          { name: 'campaignId', label: 'Campaign ID' },
+          { name: 'method', label: 'Method', type: 'select', options: ['paystack', 'bank_transfer', 'cash'] },
+          { name: 'reference', label: 'Reference' },
+          { name: 'isAnonymous', label: 'Anonymous', type: 'checkbox' },
+          { name: 'status', label: 'Status', type: 'select', options: ['pending', 'completed', 'failed'] },
+        ],
+      },
+      'charity/donors': {
+        route: C + '/donors', title: 'Donors', singular: 'Donor',
+        columns: [
+          { label: 'Name', get: (r) => `<span class="font-medium">${esc(r.name)}</span>` },
+          { label: 'Email', get: (r) => esc(r.email || '-'), hideSm: true },
+          { label: 'Total Given', get: (r) => fmtMoney(r.totalDonated ?? r.totalAmount), align: 'right' },
+        ],
+        fields: [
+          { name: 'name', label: 'Name', required: true },
+          { name: 'email', label: 'Email' },
+          { name: 'phone', label: 'Phone' },
+          { name: 'totalDonated', label: 'Total Donated', type: 'number' },
+          { name: 'status', label: 'Status', type: 'select', options: ['active', 'inactive'] },
+        ],
+      },
+      'charity/volunteers': {
+        route: C + '/volunteers', title: 'Volunteers', singular: 'Volunteer',
+        statusFilter: ['pending', 'approved', 'active', 'rejected'],
+        columns: [
+          { label: 'Name', get: (r) => `<span class="font-medium">${esc(r.name)}</span>` },
+          { label: 'Role', get: (r) => esc(r.role || '-'), hideSm: true },
+          { label: 'Availability', get: (r) => esc(r.availability || '-'), hideMd: true },
+          { label: 'Status', get: (r) => accentBadge(r.status), align: 'right' },
+        ],
+        fields: [
+          { name: 'name', label: 'Name', required: true },
+          { name: 'email', label: 'Email' },
+          { name: 'phone', label: 'Phone' },
+          { name: 'role', label: 'Role' },
+          { name: 'skills', label: 'Skills' },
+          { name: 'availability', label: 'Availability' },
+          { name: 'motivation', label: 'Motivation', type: 'textarea' },
+          { name: 'status', label: 'Status', type: 'select', options: ['pending', 'approved', 'active', 'rejected'] },
+        ],
+      },
+      'charity/testimonials': {
+        route: C + '/testimonials', title: 'Testimonials', singular: 'Testimonial',
+        statusFilter: ['approved', 'pending', 'rejected'],
+        columns: [
+          { label: 'Author', get: (r) => `<span class="font-medium">${esc(r.authorName || r.name)}</span>` },
+          { label: 'Rating', get: (r) => esc(r.rating ?? '-'), hideSm: true, align: 'right' },
+          { label: 'Status', get: (r) => (r.status === 'approved' ? primaryBadge(r.status) : badge(r.status)), align: 'right' },
+        ],
+        fields: [
+          { name: 'authorName', label: 'Author Name', required: true },
+          { name: 'authorRole', label: 'Author Role' },
+          { name: 'rating', label: 'Rating (1-5)', type: 'number' },
+          { name: 'content', label: 'Content', type: 'textarea' },
+          { name: 'status', label: 'Status', type: 'select', options: ['approved', 'pending', 'rejected'] },
+        ],
+      },
+      'charity/success-stories': {
+        route: C + '/success-stories', title: 'Success Stories', singular: 'Story',
+        columns: [
+          { label: 'Title', get: (r) => `<span class="font-medium">${esc(r.title)}</span>` },
+          { label: 'Category', get: (r) => esc(r.category || '-'), hideSm: true },
+          { label: 'Published', get: (r) => dstr(r.publishedAt), hideMd: true },
+        ],
+        fields: [
+          { name: 'title', label: 'Title', required: true },
+          { name: 'slug', label: 'Slug' },
+          { name: 'category', label: 'Category' },
+          { name: 'excerpt', label: 'Excerpt', type: 'textarea', rows: 2 },
+          { name: 'content', label: 'Content (markdown)', type: 'textarea', rows: 10, mono: true },
+          { name: 'imageUrl', label: 'Image URL' },
+          { name: 'publishedAt', label: 'Published At', type: 'date' },
+          { name: 'status', label: 'Status', type: 'select', options: ['published', 'draft', 'archived'] },
+        ],
+      },
+      'charity/impact': {
+        route: C + '/impact', title: 'Impact Metrics', singular: 'Metric',
+        columns: [
+          { label: 'Metric', get: (r) => `<span class="font-medium">${esc(r.label || r.title || r.name)}</span>` },
+          { label: 'Value', get: (r) => `<span class="font-bold" style="color: var(--color-primary);">${esc(r.value ?? r.amount ?? '-')}${r.unit ? esc(r.unit) : ''}</span>`, align: 'right' },
+          { label: 'Period', get: (r) => esc(r.period || '-'), hideSm: true },
+        ],
+        fields: [
+          { name: 'label', label: 'Label', required: true },
+          { name: 'value', label: 'Value' },
+          { name: 'unit', label: 'Unit' },
+          { name: 'description', label: 'Description', type: 'textarea' },
+          { name: 'period', label: 'Period' },
+        ],
+      },
+      'charity/shop': {
+        route: C + '/shop', title: 'Shop Products', singular: 'Product',
+        columns: [
+          { label: 'Product', get: (r) => `<span class="font-medium">${esc(r.name || r.title)}</span>` },
+          { label: 'Category', get: (r) => esc(r.category || '-'), hideSm: true },
+          { label: 'Price', get: (r) => fmtMoney(r.price), align: 'right' },
+        ],
+        fields: [
+          { name: 'name', label: 'Name', required: true },
+          { name: 'slug', label: 'Slug' },
+          { name: 'category', label: 'Category' },
+          { name: 'price', label: 'Price', type: 'number' },
+          { name: 'stock', label: 'Stock', type: 'number' },
+          { name: 'imageUrl', label: 'Image URL' },
+          { name: 'description', label: 'Description', type: 'textarea' },
+        ],
+      },
+      'charity/blog': { route: C + '/blog', title: 'Blog Posts', singular: 'Post', columns: blogColumns, fields: blogFields, statusFilter: ['published', 'draft', 'archived'] },
+
+      // ── TRAVELS ──
+      'travels/content': { route: T + '/content', title: 'Pages & Content', singular: 'Page', columns: contentColumns, fields: contentFields },
+      'travels/packages': {
+        route: T + '/packages', title: 'Packages', singular: 'Package',
+        columns: [
+          { label: 'Package', get: (r) => `<span class="font-medium">${esc(r.title)}</span>` },
+          { label: 'Type', get: (r) => accentBadge(r.type || r.category), hideSm: true },
+          { label: 'Base Price', get: (r) => fmtMoney(r.basePrice ?? r.price), align: 'right' },
+          { label: 'Status', get: (r) => badge(r.status || '-'), align: 'right' },
+        ],
+        fields: [
+          { name: 'title', label: 'Title', required: true },
+          { name: 'slug', label: 'Slug' },
+          { name: 'type', label: 'Type', type: 'select', options: ['hajj-umrah', 'tours'] },
+          { name: 'category', label: 'Category' },
+          { name: 'duration', label: 'Duration' },
+          { name: 'location', label: 'Location' },
+          { name: 'destination', label: 'Destination' },
+          { name: 'basePrice', label: 'Base Price', type: 'number' },
+          { name: 'imageUrl', label: 'Image URL' },
+          { name: 'description', label: 'Description (markdown)', type: 'textarea', rows: 6, mono: true },
+          { name: 'tiers', label: 'Tiers (JSON array)', type: 'json' },
+          { name: 'isFeatured', label: 'Featured', type: 'checkbox' },
+          { name: 'status', label: 'Status', type: 'select', options: ['active', 'inactive', 'archived'] },
+        ],
+      },
+      'travels/bookings': {
+        route: T + '/bookings', title: 'Bookings', singular: 'Booking',
+        statusFilter: ['pending', 'confirmed', 'cancelled', 'completed'],
+        columns: [
+          { label: 'Booking #', get: (r) => `<span class="font-medium">${esc(r.bookingNumber || r.reference || r.id)}</span>` },
+          { label: 'Customer', get: (r) => esc(r.customerName), hideSm: true },
+          { label: 'Package', get: (r) => esc(r.packageSlug || r.packageTitle || '-'), hideMd: true },
+          { label: 'Travelers', get: (r) => esc(r.travelerCount ?? '-'), align: 'right' },
+          { label: 'Status', get: (r) => accentBadge(r.status), align: 'right' },
+        ],
+        fields: [
+          { name: 'bookingNumber', label: 'Booking Number' },
+          { name: 'packageSlug', label: 'Package Slug' },
+          { name: 'customerName', label: 'Customer Name' },
+          { name: 'customerEmail', label: 'Customer Email' },
+          { name: 'customerPhone', label: 'Customer Phone' },
+          { name: 'travelerCount', label: 'Traveler Count', type: 'number' },
+          { name: 'nationality', label: 'Nationality' },
+          { name: 'startDate', label: 'Start Date', type: 'date' },
+          { name: 'specialRequests', label: 'Special Requests', type: 'textarea' },
+          { name: 'status', label: 'Status', type: 'select', options: ['pending', 'confirmed', 'cancelled', 'completed'] },
+        ],
+      },
+      'travels/payments': {
+        route: T + '/payments', title: 'Payments', singular: 'Payment',
+        columns: [
+          { label: 'Reference', get: (r) => `<span class="font-medium">${esc(r.reference || r.id)}</span>` },
+          { label: 'Customer', get: (r) => esc(r.customerName || '-'), hideSm: true },
+          { label: 'Amount', get: (r) => fmtMoney(r.amount), align: 'right' },
+          { label: 'Status', get: (r) => (['completed', 'success'].includes(r.status) ? primaryBadge(r.status) : badge(r.status)), align: 'right' },
+        ],
+        fields: [
+          { name: 'reference', label: 'Reference' },
+          { name: 'bookingNumber', label: 'Booking Number' },
+          { name: 'customerName', label: 'Customer Name' },
+          { name: 'amount', label: 'Amount', type: 'number' },
+          { name: 'method', label: 'Method', type: 'select', options: ['paystack', 'bank_transfer', 'cash'] },
+          { name: 'status', label: 'Status', type: 'select', options: ['pending', 'completed', 'failed'] },
+        ],
+      },
+      'travels/customers': {
+        route: T + '/customers', title: 'Customers', singular: 'Customer',
+        columns: [
+          { label: 'Name', get: (r) => `<span class="font-medium">${esc(r.name)}</span>` },
+          { label: 'Email', get: (r) => esc(r.email || '-'), hideSm: true },
+          { label: 'Nationality', get: (r) => esc(r.nationality || '-'), hideMd: true },
+        ],
+        fields: [
+          { name: 'name', label: 'Name', required: true },
+          { name: 'email', label: 'Email' },
+          { name: 'phone', label: 'Phone' },
+          { name: 'nationality', label: 'Nationality' },
+        ],
+      },
+      'travels/courses': {
+        route: T + '/courses', title: 'Courses', singular: 'Course',
+        columns: [
+          { label: 'Course', get: (r) => `<span class="font-medium">${esc(r.title)}</span>` },
+          { label: 'Category', get: (r) => esc(r.category || '-'), hideSm: true },
+        ],
+        fields: [
+          { name: 'title', label: 'Title', required: true },
+          { name: 'slug', label: 'Slug' },
+          { name: 'category', label: 'Category' },
+          { name: 'description', label: 'Description', type: 'textarea' },
+          { name: 'imageUrl', label: 'Image URL' },
+          { name: 'status', label: 'Status', type: 'select', options: ['active', 'inactive'] },
+        ],
+      },
+      'travels/gallery': {
+        route: T + '/gallery', title: 'Gallery', singular: 'Album',
+        columns: [
+          { label: 'Album', get: (r) => `<span class="font-medium">${esc(r.title || r.name)}</span>` },
+          { label: 'Photos', get: (r) => esc(Array.isArray(r.images) ? r.images.length : (r.imageCount ?? '-')), align: 'right' },
+        ],
+        fields: [
+          { name: 'title', label: 'Title', required: true },
+          { name: 'coverImageUrl', label: 'Cover Image URL' },
+          { name: 'images', label: 'Images (JSON array of URLs)', type: 'json' },
+          { name: 'description', label: 'Description', type: 'textarea' },
+        ],
+      },
+      'travels/reviews': {
+        route: T + '/reviews', title: 'Reviews', singular: 'Review',
+        statusFilter: ['approved', 'pending', 'rejected'],
+        columns: [
+          { label: 'Reviewer', get: (r) => `<span class="font-medium">${esc(r.customerName || r.authorName || r.name)}</span>` },
+          { label: 'Package', get: (r) => esc(r.packageTitle || r.packageName || '-'), hideSm: true },
+          { label: 'Rating', get: (r) => esc(r.rating ?? '-'), align: 'right' },
+          { label: 'Status', get: (r) => (r.status === 'approved' ? primaryBadge(r.status) : badge(r.status)), align: 'right' },
+        ],
+        fields: [
+          { name: 'customerName', label: 'Reviewer Name', required: true },
+          { name: 'packageTitle', label: 'Package' },
+          { name: 'rating', label: 'Rating (1-5)', type: 'number' },
+          { name: 'content', label: 'Review', type: 'textarea' },
+          { name: 'status', label: 'Status', type: 'select', options: ['approved', 'pending', 'rejected'] },
+        ],
+      },
+    };
+
+    function renderSimpleCrud(key: string) {
+      const cfg = RESOURCES[key];
+      if (!cfg) return;
+      outlet.innerHTML = crudTable(cfg);
+      bindCrud(cfg);
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // Dashboard (stat cards + recent activity)
+    // ─────────────────────────────────────────────────────────────
+    function renderDashboard() {
+      outlet.innerHTML = pageShell('Dashboard', 'Live fleet overview across all four platforms.', `
+        <div id="dash-stats" class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6"></div>
+        <div class="grid lg:grid-cols-3 gap-6">
+          <div class="card p-6">
+            <h3 class="font-bold mb-4">Recent Admissions</h3>
+            <div id="dash-admissions"><p class="text-sm" style="color: var(--color-muted);">Loading…</p></div>
+          </div>
+          <div class="card p-6">
+            <h3 class="font-bold mb-4">Recent Payments</h3>
+            <div id="dash-payments"><p class="text-sm" style="color: var(--color-muted);">Loading…</p></div>
+          </div>
+          <div class="card p-6">
+            <h3 class="font-bold mb-4">Recent Donations</h3>
+            <div id="dash-donations"><p class="text-sm" style="color: var(--color-muted);">Loading…</p></div>
+          </div>
+        </div>`);
+
+      (async function load() {
+        try {
+          const data = await apiGet<{ stats: Record<string, number>; recent?: { admissions?: any[]; payments?: any[]; donations?: any[] } }>('/api/admin/dashboard');
+          const stats = data?.stats ?? {};
+          const cards: { label: string; value: string; color: string; textColor: string }[] = [
+            { label: 'School Records', value: String(stats.school ?? 0), color: 'rgb(5,179,77,0.1)', textColor: 'var(--color-primary)' },
+            { label: 'Masjid Records', value: String(stats.masjid ?? 0), color: 'rgb(5,179,77,0.08)', textColor: 'var(--color-primary)' },
+            { label: 'Charity Records', value: String(stats.charity ?? 0), color: 'rgb(242,185,28,0.15)', textColor: 'var(--color-accent)' },
+            { label: 'Travels Records', value: String(stats.travels ?? 0), color: 'rgb(37,99,235,0.08)', textColor: '#2563EB' },
+            { label: 'Successful Transactions', value: String(stats.successfulTransactions ?? 0), color: 'rgb(5,179,77,0.12)', textColor: 'var(--color-primary)' },
+          ];
+          (document.getElementById('dash-stats') as HTMLElement).innerHTML = cards.map((c) => `
+            <div class="card p-5">
+              <div class="text-2xl font-extrabold mb-1" style="color: ${c.textColor};">${esc(c.value)}</div>
+              <div class="text-xs" style="color: var(--color-muted);">${esc(c.label)}</div>
+            </div>`).join('');
+
+          const apps = data?.recent?.admissions ?? [];
+          (document.getElementById('dash-admissions') as HTMLElement).innerHTML = apps.length ? `
+            <div class="overflow-x-auto"><table class="w-full text-sm">
+              <thead><tr style="color: var(--color-muted); border-bottom: 1px solid var(--color-border);">
+                <th class="text-left pb-3 font-medium">Name</th><th class="text-right pb-3 font-medium">Status</th>
+              </tr></thead>
+              <tbody>${apps.map((app) => `<tr style="border-bottom: 1px solid var(--color-border);">
+                <td class="py-3 font-medium">${esc(app.studentFirstName ?? app.name ?? '-')}</td>
+                <td class="py-3 text-right">${accentBadge(app.status)}</td>
+              </tr>`).join('')}</tbody></table></div>`
+            : '<p class="text-sm" style="color: var(--color-muted);">No pending applications.</p>';
+
+          const pays = data?.recent?.payments ?? [];
+          (document.getElementById('dash-payments') as HTMLElement).innerHTML = pays.length ? `
+            <div class="overflow-x-auto"><table class="w-full text-sm">
+              <thead><tr style="color: var(--color-muted); border-bottom: 1px solid var(--color-border);">
+                <th class="text-left pb-3 font-medium">Ref</th><th class="text-right pb-3 font-medium">Amount</th>
+              </tr></thead>
+              <tbody>${pays.map((p) => `<tr style="border-bottom: 1px solid var(--color-border);">
+                <td class="py-3 font-medium">${esc(p.reference || p.id)}</td>
+                <td class="py-3 text-right">${fmtMoney(p.amount)}</td>
+              </tr>`).join('')}</tbody></table></div>`
+            : '<p class="text-sm" style="color: var(--color-muted);">No payments recorded yet.</p>';
+
+          const dons = data?.recent?.donations ?? [];
+          (document.getElementById('dash-donations') as HTMLElement).innerHTML = dons.length ? `
+            <div class="overflow-x-auto"><table class="w-full text-sm">
+              <thead><tr style="color: var(--color-muted); border-bottom: 1px solid var(--color-border);">
+                <th class="text-left pb-3 font-medium">Donor</th><th class="text-right pb-3 font-medium">Amount</th>
+              </tr></thead>
+              <tbody>${dons.map((d) => `<tr style="border-bottom: 1px solid var(--color-border);">
+                <td class="py-3 font-medium">${esc(d.isAnonymous ? 'Anonymous' : (d.name || '-'))}</td>
+                <td class="py-3 text-right">${fmtMoney(d.amount)}</td>
+              </tr>`).join('')}</tbody></table></div>`
+            : '<p class="text-sm" style="color: var(--color-muted);">No donations recorded yet.</p>';
+        } catch (err) {
+          const msg = err instanceof ApiError ? err.message : 'Failed to load dashboard.';
+          (document.getElementById('dash-stats') as HTMLElement).innerHTML = `<div class="card p-8 col-span-2 lg:col-span-5 text-center" role="alert"><p style="color:#b91c1c;font-weight:600">${esc(msg)}</p></div>`;
+          ['dash-admissions', 'dash-payments', 'dash-donations'].forEach((id) => { const el = document.getElementById(id); if (el) el.innerHTML = ''; });
+        }
+      })();
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // Masjid Prayer Times (CRUD + CSV import)
+    // ─────────────────────────────────────────────────────────────
+    function renderPrayerTimes() {
+      const cfg = RESOURCES['masjid/prayer-times'] ?? {
+        route: M + '/prayer-times', title: 'Prayer Times', singular: 'Prayer Time Entry',
+        columns: [
+          { label: 'Date', get: (r) => `<span class="font-medium">${esc(r.date || dstr(r.createdAt))}</span>` },
+          { label: 'Fajr', get: (r) => esc(r.fajr || '-') },
+          { label: 'Dhuhr', get: (r) => esc(r.dhuhr || '-') },
+          { label: 'Asr', get: (r) => esc(r.asr || '-') },
+          { label: 'Maghrib', get: (r) => esc(r.maghrib || '-') },
+          { label: 'Isha', get: (r) => esc(r.isha || '-') },
+        ],
+        fields: [
+          { name: 'date', label: 'Date', type: 'date', required: true },
+          { name: 'fajr', label: 'Fajr', placeholder: '05:15' },
+          { name: 'sunrise', label: 'Sunrise', placeholder: '06:30' },
+          { name: 'dhuhr', label: 'Dhuhr', placeholder: '12:30' },
+          { name: 'asr', label: 'Asr', placeholder: '15:45' },
+          { name: 'maghrib', label: 'Maghrib', placeholder: '18:20' },
+          { name: 'isha', label: 'Isha', placeholder: '19:35' },
+        ],
+      };
+      outlet.innerHTML = pageShell('Prayer Times', 'Daily salah timetable — manage entries and bulk-import a CSV.', `
+        <div class="card p-6 mb-6">
+          <h3 class="font-bold mb-3">CSV Import</h3>
+          <p class="text-sm mb-4" style="color: var(--color-muted);">Upload a CSV with columns: <code class="font-mono text-xs">date,fajr,sunrise,dhuhr,asr,maghrib,isha</code>. One row per day.</p>
+          <div class="flex flex-col sm:flex-row gap-3">
+            <input type="file" id="pt-csv-file" accept=".csv,text/csv" class="input flex-1" />
+            <button id="pt-csv-upload" class="btn btn-primary whitespace-nowrap">Import CSV</button>
+          </div>
+          <p id="pt-csv-result" class="hidden text-sm mt-3"></p>
+        </div>` +
+        crudTable(cfg));
+      bindCrud(cfg);
+
+      document.getElementById('pt-csv-upload')?.addEventListener('click', async () => {
+        const input = document.getElementById('pt-csv-file') as HTMLInputElement;
+        const result = document.getElementById('pt-csv-result') as HTMLParagraphElement;
+        result.classList.add('hidden');
+        if (!input.files?.length) {
+          result.textContent = 'Choose a CSV file first.';
+          result.style.color = '#DC2626';
+          result.classList.remove('hidden');
+          return;
+        }
+        const fd = new FormData();
+        fd.append('file', input.files[0]);
+        try {
+          const res = await apiUpload<any>(M + '/prayer-times/import', fd);
+          result.textContent = 'Import complete — ' + (res?.imported ?? res?.count ?? 'rows') + ' row(s) processed.';
+          result.style.color = 'var(--color-primary)';
+          result.classList.remove('hidden');
+          // refresh the table
+          (document.getElementById('crud-refresh') as HTMLButtonElement)?.click();
+        } catch (err: any) {
+          result.textContent = err?.message || 'Import failed.';
+          result.style.color = '#DC2626';
+          result.classList.remove('hidden');
+        }
+      });
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // Charity Financial Reports (period + date filter)
+    // ─────────────────────────────────────────────────────────────
+    function renderFinancialReports() {
+      outlet.innerHTML = pageShell('Financial Reports', 'Donation and transaction summaries by month or year.', `
+        <div class="card p-6 mb-6">
+          <div class="flex flex-wrap items-end gap-3">
+            <div>
+              <label for="fr-period" class="block text-sm font-medium mb-1.5">Period</label>
+              <select id="fr-period" class="input" style="min-width: 140px;">
+                <option value="month">Month</option>
+                <option value="year">Year</option>
+              </select>
+            </div>
+            <div>
+              <label for="fr-date" class="block text-sm font-medium mb-1.5">Reference Date</label>
+              <input id="fr-date" type="date" class="input" />
+            </div>
+            <button id="fr-load" class="btn btn-primary">Load Report</button>
+          </div>
+        </div>
+        <div id="fr-output" aria-live="polite"></div>`);
+
+      async function loadReport() {
+        const out = document.getElementById('fr-output') as HTMLDivElement;
+        const period = (document.getElementById('fr-period') as HTMLSelectElement).value;
+        const date = (document.getElementById('fr-date') as HTMLInputElement).value;
+        out.innerHTML = '<div class="card p-8 text-center text-sm" style="color: var(--color-muted);">Loading report…</div>';
+        try {
+          const qs = '?period=' + encodeURIComponent(period) + (date ? '&date=' + encodeURIComponent(date) : '');
+          const res = await apiGet<{ success: boolean; data: any }>(C + '/financial-reports' + qs);
+          const d = res?.data ?? {};
+          const summary = d.summary ?? d.totals ?? {};
+          const rows = d.items ?? d.rows ?? d.breakdown ?? [];
+          out.innerHTML = `
+          ${Object.keys(summary).length ? `
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+            ${Object.entries(summary).map(([k, v]) => `
+            <div class="card p-5">
+              <div class="text-xl font-extrabold" style="color: var(--color-primary);">${esc(typeof v === 'number' && /amount|total|donat/i.test(k) ? fmtMoney(v as number) : String(v))}</div>
+              <div class="text-xs" style="color: var(--color-muted);">${esc(k.replace(/([A-Z])/g, ' $1').replace(/_/g, ' '))}</div>
+            </div>`).join('')}
+          </div>` : ''}
+          ${rows.length ? `
+          <div class="card overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-sm">
+            <thead><tr class="text-left" style="background: var(--color-background); color: var(--color-muted);">
+              ${Object.keys(rows[0]).slice(0, 6).map((k) => `<th class="p-4 font-medium">${esc(k)}</th>`).join('')}
+            </tr></thead>
+            <tbody>${rows.map((row: any) => `
+              <tr style="border-top: 1px solid var(--color-border);">
+                ${Object.keys(rows[0]).slice(0, 6).map((k) => `<td class="p-4">${esc(String(row[k] ?? '-'))}</td>`).join('')}
+              </tr>`).join('')}
+            </tbody></table></div></div>` : '<div class="card p-8 text-center text-sm" style="color: var(--color-muted);">No report data for this period.</div>'}`;
+        } catch (err) {
+          const msg = err instanceof ApiError ? err.message : 'Failed to load report.';
+          out.innerHTML = `<div class="card p-8 text-center text-sm" role="alert"><p style="color:#b91c1c;font-weight:600">${esc(msg)}</p></div>`;
+        }
+      }
+
+      document.getElementById('fr-load')?.addEventListener('click', loadReport);
+      loadReport();
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // Settings — Contact inbox (mark-read/reply/delete + save)
+    // ─────────────────────────────────────────────────────────────
+    function renderContactInbox() {
+      outlet.innerHTML = pageShell('Contact Inbox', 'Messages from all four platform contact forms — mark read, reply, delete, and save platform contact settings.', `
+        <div class="flex flex-wrap items-center gap-2 mb-6">
+          <input id="ci-search" type="text" class="input text-sm" style="max-width: 200px;" placeholder="Search messages…" />
+          <button id="ci-refresh" class="btn btn-outline text-sm">Refresh</button>
+          <button id="ci-settings" class="btn btn-outline text-sm">Contact Settings</button>
+        </div>
+        <div id="ci-list" class="space-y-4" aria-live="polite"></div>
+
+        <!-- Settings modal -->
+        <div id="ci-settings-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+          <div class="absolute inset-0 bg-black/40" id="ci-settings-bg"></div>
+          <div class="relative w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-xl p-6" style="background: var(--color-surface);">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-bold text-lg">Contact Settings</h3>
+              <button id="ci-settings-close" class="w-8 h-8 rounded-lg flex items-center justify-center">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+            <p class="text-sm mb-4" style="color: var(--color-muted);">Saved via POST /api/admin/settings/contact?action=save-settings</p>
+            <form id="ci-settings-form" class="space-y-4">
+              <div class="grid grid-cols-2 gap-4">
+                ${['school', 'masjid', 'charity', 'travels'].map((p) => `
+                <div>
+                  <label class="block text-sm font-medium mb-1 capitalize">${p} Email</label>
+                  <input name="${p}_email" type="text" class="input" placeholder="info@minhaajulhudaa.com" />
+                </div>`).join('')}
+              </div>
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-sm font-medium mb-1">Phone</label>
+                  <input name="phone" type="text" class="input" placeholder="+234…" />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium mb-1">Address</label>
+                  <input name="address" type="text" class="input" placeholder="Office address" />
+                </div>
+              </div>
+              <div id="ci-settings-error" class="hidden text-sm p-3 rounded-lg" style="background: rgb(220,38,38,0.1); color: #DC2626;"></div>
+              <button type="submit" class="btn btn-primary w-full">Save Settings</button>
+            </form>
+          </div>
+        </div>`);
+
+      let messages: any[] = [];
+
+      function render() {
+        const listEl = document.getElementById('ci-list') as HTMLDivElement;
+        const q = (document.getElementById('ci-search') as HTMLInputElement).value.trim().toLowerCase();
+        let visible = messages;
+        if (q) visible = visible.filter((m) => [m.name, m.email, m.subject, m.message, m.platform].some((v: any) => String(v ?? '').toLowerCase().includes(q)));
+        if (!visible.length) {
+          listEl.innerHTML = `<div class="card p-8 text-center text-sm" style="color: var(--color-muted);">No messages${q ? ' match your search' : ' yet'}.</div>`;
+          return;
+        }
+        listEl.innerHTML = visible.map((m) => `
+          <div class="card p-5 ${m.read ? '' : 'border-l-4'}" style="${m.read ? '' : 'border-left-color: var(--color-primary);'}">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-2">
+                ${m.platform ? `<span class="badge badge-accent">${esc(m.platform)}</span>` : ''}
+                ${m.read ? '<span class="badge">read</span>' : '<span class="badge badge-primary">new</span>'}
+              </div>
+              <span class="text-xs" style="color: var(--color-muted);">${esc(m.createdAt ? new Date(m.createdAt).toLocaleString() : '')}</span>
+            </div>
+            <h3 class="font-bold text-sm">${esc(m.subject || '(no subject)')}</h3>
+            <p class="text-xs mb-2" style="color: var(--color-muted);">${esc(m.name)} &lt;${esc(m.email)}&gt;${m.phone ? ' · ' + esc(m.phone) : ''}</p>
+            <p class="text-sm mb-3" style="color: var(--color-muted);">${esc(m.message)}</p>
+            <div class="flex flex-wrap items-center gap-2">
+              ${m.reply ? `<div class="text-xs p-2 rounded w-full mb-2" style="background: rgb(5,179,77,0.08); color: var(--color-primary);">Reply: ${esc(m.reply)}</div>` : ''}
+              <button class="btn btn-outline text-xs" data-read="${esc(m.id)}" ${m.read ? 'disabled' : ''}>Mark Read</button>
+              <button class="btn btn-outline text-xs" data-reply="${esc(m.id)}">Reply</button>
+              <button class="btn btn-outline text-xs" style="color: #DC2626;" data-del="${esc(m.id)}">Delete</button>
+            </div>
+          </div>`).join('');
+
+        listEl.querySelectorAll('[data-read]').forEach((btn) => btn.addEventListener('click', async () => {
+          try {
+            await apiPost('/api/admin/settings/contact?action=mark_read', { id: (btn as HTMLElement).dataset.read });
+            showToast('Marked as read.', 'success');
+            load();
+          } catch (err: any) { showToast(err?.message || 'Failed.', 'error'); }
+        }));
+        listEl.querySelectorAll('[data-reply]').forEach((btn) => btn.addEventListener('click', async () => {
+          const id = (btn as HTMLElement).dataset.reply;
+          const msg = messages.find((x) => String(x.id) === String(id));
+          const reply = window.prompt('Reply to ' + (msg?.email || 'sender') + ':', msg?.reply || '');
+          if (reply === null) return;
+          try {
+            await apiPost('/api/admin/settings/contact?action=reply', { id, reply, email: msg?.email, subject: msg?.subject, name: msg?.name });
+            showToast('Reply sent.', 'success');
+            load();
+          } catch (err: any) { showToast(err?.message || 'Reply failed.', 'error'); }
+        }));
+        listEl.querySelectorAll('[data-del]').forEach((btn) => btn.addEventListener('click', () => {
+          showConfirm('Delete this message? This cannot be undone.', async () => {
+            try {
+              await apiDelete('/api/admin/settings/contact?action=delete&id=' + encodeURIComponent(String((btn as HTMLElement).dataset.del)));
+              showToast('Message deleted.', 'success');
+              load();
+            } catch (err: any) { showToast(err?.message || 'Delete failed.', 'error'); }
+          }, 'Delete');
+        }));
+      }
+
+      async function load() {
+        const listEl = document.getElementById('ci-list') as HTMLDivElement;
+        listEl.innerHTML = '<div class="card p-8 text-center text-sm" style="color: var(--color-muted);">Loading messages…</div>';
+        try {
+          messages = await extractList('/api/admin/settings/contact');
+          render();
+        } catch (err) {
+          const msg = err instanceof ApiError ? err.message : 'Failed to load messages.';
+          listEl.innerHTML = `<div class="card p-8 text-center text-sm" role="alert"><p style="color:#b91c1c;font-weight:600">${esc(msg)}</p></div>`;
+        }
+      }
+
+      document.getElementById('ci-refresh')?.addEventListener('click', load);
+      document.getElementById('ci-search')?.addEventListener('input', render);
+
+      document.getElementById('ci-settings')?.addEventListener('click', () => {
+        const modal = document.getElementById('ci-settings-modal')!;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      });
+      document.getElementById('ci-settings-close')?.addEventListener('click', () => {
+        const modal = document.getElementById('ci-settings-modal')!;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      });
+      document.getElementById('ci-settings-bg')?.addEventListener('click', () => {
+        const modal = document.getElementById('ci-settings-modal')!;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      });
+      document.getElementById('ci-settings-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById('ci-settings-error') as HTMLDivElement;
+        errEl.classList.add('hidden');
+        const form = e.target as HTMLFormElement;
+        const payload: Record<string, string> = {};
+        new FormData(form).forEach((v, k) => { const s = String(v).trim(); if (s) payload[k] = s; });
+        try {
+          await apiPost('/api/admin/settings/contact?action=save-settings', payload);
+          showToast('Contact settings saved.', 'success');
+          (document.getElementById('ci-settings-modal') as HTMLElement).classList.add('hidden');
+        } catch (err: any) {
+          errEl.textContent = err?.message || 'Save failed.';
+          errEl.classList.remove('hidden');
+        }
+      });
+
+      load();
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // Hash router
+    // ─────────────────────────────────────────────────────────────
+    function route() {
+      const id = (window.location.hash || '#/dashboard').replace('#/', '').split('?')[0] || 'dashboard';
+      renderNav();
+      switch (id) {
+        case 'dashboard': renderDashboard(); break;
+        case 'masjid/prayer-times': renderPrayerTimes(); break;
+        case 'charity/financial-reports': renderFinancialReports(); break;
+        case 'settings/contact': renderContactInbox(); break;
+        default:
+          if (RESOURCES[id]) renderSimpleCrud(id);
+          else { outlet.innerHTML = pageShell('Not Found', 'Unknown admin route.', '<div class="card p-8 text-center text-sm" style="color: var(--color-muted);">Use the sidebar to navigate.</div>'); }
+      }
+      window.scrollTo({ top: 0 });
+    }
+    window.addEventListener('hashchange', route);
+
+    // ─────────────────────────────────────────────────────────────
+    // Boot
+    // ─────────────────────────────────────────────────────────────
+    (function boot() {
+      if (getToken()) {
+        // Validate the stored fleet JWT before mounting the app shell
+        apiGet('/api/auth/me')
+          .then((me: any) => {
+            const user = me?.user ?? me?.data ?? {};
+            if (user?.email) {
+              document.getElementById('admin-email')!.textContent = user.email;
+              document.getElementById('admin-avatar')!.textContent = String(user.email).charAt(0).toUpperCase();
+            }
+            showApp();
+            route();
+          })
+          .catch(() => { setToken(null); showGate(); });
+      } else {
+        showGate();
+      }
+    })();
+  </script>
+</BaseLayout>

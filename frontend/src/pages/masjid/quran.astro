@@ -1,0 +1,82 @@
+---
+import PlatformLayout from '../../layouts/PlatformLayout.astro';
+// BismiLLAH — Quran page (CF Pages zero-worker). Prayer times hydrate from
+// /api/masjid/prayer-times; Quran configuration (reciters / mushaf settings)
+// is read via the generic data query API (masjid_quran_config collection).
+---
+
+<PlatformLayout title="Quran - Minhaajulhudaa Masjid" platform="masjid">
+  <section class="container-app py-12">
+    <span class="badge badge-accent mb-4">القرآن الكريم</span>
+    <h1 class="text-3xl md:text-4xl font-extrabold mb-4">The Holy Quran</h1>
+    <p style="color: var(--color-muted);" class="mb-8">Listen, learn and reflect — recitation schedules and configuration for our masjid.</p>
+
+    <div class="grid lg:grid-cols-2 gap-6">
+      <!-- Quran config (live via data query API) -->
+      <div class="card p-6 md:p-8">
+        <h2 class="text-xl font-bold mb-4">Masjid Quran Settings</h2>
+        <div id="quran-config" aria-live="polite">
+          <p class="text-sm" style="color: var(--color-muted);">Loading configuration…</p>
+        </div>
+      </div>
+
+      <!-- Prayer times (live) -->
+      <div class="card p-6 md:p-8">
+        <h2 class="text-xl font-bold mb-4">Recitation & Prayer Schedule</h2>
+        <div id="quran-prayer-times" aria-live="polite">
+          <p class="text-sm" style="color: var(--color-muted);">Loading prayer times…</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, apiPost, esc, errorState } from '../../lib/api-fleet';
+
+  const PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+
+  (async function loadConfig() {
+    const el = document.getElementById('quran-config')!;
+    try {
+      const res = await apiPost<{ success: boolean; data: any }>('/api/data/masjid_quran_config/query', { limit: 1 });
+      const items = Array.isArray(res?.data) ? res.data : (res?.data?.items ?? []);
+      const cfg = items[0];
+      if (!cfg) {
+        el.innerHTML = '<p class="text-sm" style="color: var(--color-muted);">Quran configuration has not been published yet.</p>';
+        return;
+      }
+      const rows: string[] = [];
+      if (cfg.reciter || cfg.defaultReciter) rows.push(['Default Reciter', cfg.reciter || cfg.defaultReciter]);
+      if (cfg.recitationReciter) rows.push(['Recitation', cfg.recitationReciter]);
+      if (cfg.memorizationReciter) rows.push(['Memorization', cfg.memorizationReciter]);
+      if (cfg.translation) rows.push(['Translation', cfg.translation]);
+      if (cfg.mushafType || cfg.mushaf) rows.push(['Mushaf', cfg.mushafType || cfg.mushaf]);
+      if (cfg.tafsir) rows.push(['Tafsir', cfg.tafsir]);
+      if (cfg.enabled === false) rows.push(['Status', 'disabled']);
+      el.innerHTML = rows.length ? `
+        <dl class="space-y-3 text-sm">
+          ${rows.map(([k, v]) => `<div class="flex items-center justify-between gap-4"><dt style="color: var(--color-muted);">${esc(k)}</dt><dd class="font-medium text-right">${esc(v)}</dd></div>`).join('')}
+        </dl>
+        ${cfg.notes ? `<p class="text-xs mt-4" style="color: var(--color-muted);">${esc(cfg.notes)}</p>` : ''}` : '<p class="text-sm" style="color: var(--color-muted);">Configuration published without details.</p>';
+    } catch (err) {
+      el.innerHTML = errorState(err);
+    }
+  })();
+
+  (async function loadPrayerTimes() {
+    const el = document.getElementById('quran-prayer-times')!;
+    try {
+      const res = await apiGet<{ success: boolean; today?: any; date?: string }>('/api/masjid/prayer-times');
+      const today = res?.today ?? {};
+      el.innerHTML = `
+        ${res?.date ? `<p class="text-sm mb-4" style="color: var(--color-muted);">${esc(res.date)}</p>` : ''}
+        <dl class="space-y-3 text-sm">
+          ${PRAYERS.map((p) => `<div class="flex items-center justify-between gap-4"><dt style="color: var(--color-muted);">${p.charAt(0).toUpperCase() + p.slice(1)}</dt><dd class="font-bold" style="color: var(--color-primary);">${esc(today[p] || '—')}</dd></div>`).join('')}
+        </dl>
+        <p class="text-xs mt-4" style="color: var(--color-muted);">Quran circles follow the maghrib and isha prayers daily.</p>`;
+    } catch (err) {
+      el.innerHTML = errorState(err);
+    }
+  })();
+</script>

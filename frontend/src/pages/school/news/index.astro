@@ -1,0 +1,69 @@
+---
+import PlatformLayout from '../../../layouts/PlatformLayout.astro';
+// BismiLLAH — news list (CF Pages zero-worker). Hydrates live from
+// /api/school/blog on the BirrStack pair backend.
+---
+
+<PlatformLayout title="News & Blog - Minhaajulhudaa School" platform="school">
+  <section class="container-app py-12">
+    <h1 class="text-3xl md:text-4xl font-extrabold mb-4">News & Blog</h1>
+    <p style="color: var(--color-muted);" class="mb-8">Stay updated with the latest news, events, and articles from Minhaajulhudaa School.</p>
+
+    <div id="news-categories" class="flex flex-wrap gap-2 mb-8 hidden"></div>
+    <div id="news-list" class="grid grid-cols-1 md:grid-cols-3 gap-6" aria-live="polite"></div>
+    <div id="news-feedback" class="mt-6"></div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, skeletonCards, emptyState, errorState } from '../../../lib/api-fleet';
+
+  const listEl = document.getElementById('news-list') as HTMLDivElement;
+  const catEl = document.getElementById('news-categories') as HTMLDivElement;
+  const fbEl = document.getElementById('news-feedback') as HTMLDivElement;
+
+  const card = (post: any) => `
+    <article class="card card-hover overflow-hidden">
+      <div class="aspect-[16/9] bg-[rgb(5,179,77,0.1)]">
+        ${post.featuredImageUrl ? `<img src="${esc(post.featuredImageUrl)}" alt="${esc(post.title)}" class="w-full h-full object-cover" loading="lazy" />` : ''}
+      </div>
+      <div class="p-6">
+        <span class="badge badge-accent mb-3">${esc(post.category)}</span>
+        <h2 class="font-bold mb-2 line-clamp-2">${esc(post.title)}</h2>
+        <p class="text-sm mb-4 line-clamp-3" style="color: var(--color-muted);">${esc(post.excerpt)}</p>
+        <div class="flex items-center justify-between text-xs" style="color: var(--color-muted);">
+          <span>${esc(post.authorName)}</span>
+          <span>${esc(post.readingTimeMinutes ?? '')} ${post.readingTimeMinutes ? 'min read' : ''}</span>
+        </div>
+        <a href="/school/news/${esc(post.slug)}" class="btn btn-outline w-full mt-4">Read More</a>
+      </div>
+    </article>`;
+
+  async function load() {
+    listEl.innerHTML = skeletonCards(6);
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/school/blog');
+      const posts = res.data ?? [];
+      const categories = [...new Set(posts.map((p) => p.category).filter(Boolean))];
+      if (categories.length) {
+        catEl.classList.remove('hidden');
+        catEl.innerHTML = `<button class="badge badge-primary" data-cat="">All</button>` + categories.map((c) => `<button class="badge" style="background: var(--color-surface); border: 1px solid var(--color-border); color: var(--color-muted);" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
+        catEl.querySelectorAll('button[data-cat]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const cat = (btn as HTMLElement).dataset.cat ?? '';
+            render(cat ? posts.filter((p) => p.category === cat) : posts);
+          });
+        });
+      }
+      render(posts);
+    } catch (err) {
+      listEl.innerHTML = '';
+      fbEl.innerHTML = errorState(err);
+    }
+  }
+  function render(posts: any[]) {
+    listEl.innerHTML = posts.length ? posts.map(card).join('') : '';
+    fbEl.innerHTML = posts.length ? '' : emptyState('No articles published yet.');
+  }
+  load();
+</script>

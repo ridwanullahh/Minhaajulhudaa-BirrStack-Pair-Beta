@@ -1,0 +1,115 @@
+---
+/**
+ * BaseLayout - HTML shell with theme system, fonts, and meta tags
+ */
+import '../styles/global.css';
+import PageLoader from '../components/PageLoader.astro';
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+  platform?: string;
+  canonical?: string;
+  jsonLd?: Record<string, any>;
+}
+
+const {
+  title = 'Minhaajulhudaa - Guiding to the Right Path',
+  description = 'Minhaajulhudaa is a multi-platform Islamic organization serving the community through School, Masjid, Charity, and Travels services.',
+  image = '/images/patterns/arabesque.svg',
+  platform,
+  canonical,
+  jsonLd,
+} = Astro.props;
+
+const fullTitle = title.includes('Minhaajulhudaa') ? title : `${title} | Minhaajulhudaa`;
+const canonicalUrl = canonical || Astro.url.href;
+const ogImage = image.startsWith('http') ? image : new URL(image, Astro.site || Astro.url.origin).href;
+---
+
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="generator" content={Astro.generator} />
+
+    <!-- Fleet contract: runtime API config (injected at build from CF Pages settings) -->
+    <script is:inline src="/app-config.js"></script>
+
+    <!-- Theme: prevent FOUC -->
+    <script is:inline>
+      (function() {
+        const stored = localStorage.getItem('minhaaj-theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = stored || (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      })();
+    </script>
+
+    <!-- Meta -->
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+
+    <!-- Open Graph -->
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:site_name" content="Minhaajulhudaa" />
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Amiri:wght@400;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <!-- Security Headers -->
+    <meta http-equiv="X-Content-Type-Options" content="nosniff" />
+    <meta http-equiv="X-Frame-Options" content="SAMEORIGIN" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+
+    <!-- JSON-LD Structured Data -->
+    {jsonLd && (
+      <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    )}
+  </head>
+  <body>
+  <PageLoader />
+    <!-- Skip to content for accessibility -->
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+    <slot />
+  </body>
+</html>
+
+<style is:global>
+  .skip-link {
+    position: absolute;
+    top: -40px;
+    left: 0;
+    background: var(--color-primary);
+    color: white;
+    padding: 8px 16px;
+    z-index: 9999;
+    text-decoration: none;
+    border-radius: 0 0 4px 0;
+    transition: top 0.2s;
+  }
+  .skip-link:focus {
+    top: 0;
+  }
+</style>

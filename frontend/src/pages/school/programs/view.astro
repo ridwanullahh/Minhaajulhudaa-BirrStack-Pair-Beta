@@ -1,0 +1,57 @@
+---
+import PlatformLayout from '../../../layouts/PlatformLayout.astro';
+// BismiLLAH — static view shell (CF Pages zero-worker). The slug is read from
+// window.location.pathname at RUNTIME and the program is fetched live from
+// /api/school/programs/:identifier on the BirrStack pair backend.
+---
+
+<PlatformLayout title="Program - Minhaajulhudaa School" platform="school">
+  <article class="container-app py-8 md:py-12 max-w-3xl">
+    <a href="/school/programs" class="text-sm font-medium mb-6 inline-flex items-center gap-1" style="color: var(--color-primary);">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      Back to Programs
+    </a>
+    <div id="program-detail" aria-live="polite"></div>
+  </article>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, renderMd, errorState, slugFromPath } from '../../../lib/api-fleet';
+
+  (async function load() {
+    const el = document.getElementById('program-detail') as HTMLDivElement;
+    el.innerHTML = '<div class="card p-10 text-center" style="color: var(--color-muted);">Loading program…</div>';
+    const slug = slugFromPath(/^\/school\/programs\/([^/]+)\/?$/);
+    if (!slug) {
+      el.innerHTML = errorState(new Error('Program not found.'));
+      return;
+    }
+    try {
+      const res = await apiGet<{ success: boolean; data: any }>('/api/school/programs/' + encodeURIComponent(slug));
+      const p = res?.data;
+      if (!p) {
+        el.innerHTML = errorState(new Error('Program not found.'));
+        return;
+      }
+      document.title = (p.title || 'Program') + ' - Minhaajulhudaa School';
+      const bodyHtml = typeof p.content === 'string' ? await renderMd(p.content)
+        : typeof p.description === 'string' ? await renderMd(p.description) : '';
+      el.innerHTML = `
+        ${p.imageUrl ? `<img src="${esc(p.imageUrl)}" alt="${esc(p.title)}" class="w-full aspect-[16/9] object-cover rounded-2xl mb-6" />` : ''}
+        <span class="badge badge-primary mb-3">${esc(p.category || 'Program')}</span>
+        <h1 class="text-3xl md:text-4xl font-extrabold mb-4">${esc(p.title)}</h1>
+        <div class="flex flex-wrap gap-2 mb-6">
+          ${p.duration ? `<span class="badge badge-accent">${esc(p.duration)}</span>` : ''}
+          ${p.ageRange ? `<span class="badge">${esc(p.ageRange)}</span>` : ''}
+          ${p.status ? `<span class="badge">${esc(p.status)}</span>` : ''}
+        </div>
+        ${bodyHtml ? `<div class="prose max-w-none article-content">${bodyHtml}</div>` : ''}
+        <div class="mt-10 card p-6 text-center" style="background: linear-gradient(135deg, rgb(5,179,77,0.08), rgb(242,185,28,0.08));">
+          <h3 class="font-bold mb-2">Enroll in this program</h3>
+          <a href="/school/admission" class="btn btn-primary">Apply for Admission</a>
+        </div>`;
+    } catch (err) {
+      el.innerHTML = errorState(err);
+    }
+  })();
+</script>

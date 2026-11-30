@@ -1,0 +1,84 @@
+---
+import PlatformLayout from '../../layouts/PlatformLayout.astro';
+// BismiLLAH — masjid programs (CF Pages zero-worker). Events + live-streams
+// hydrate live from the BirrStack pair backend.
+---
+
+<PlatformLayout title="Programs - Minhaajulhudaa Masjid" platform="masjid">
+  <section class="container-app py-12">
+    <h1 class="text-3xl md:text-4xl font-extrabold mb-4">Programs &amp; Activities</h1>
+    <p style="color: var(--color-muted);" class="mb-8">Educational circles, khutbahs, community programs and live broadcasts.</p>
+
+    <!-- Live Streams (live) -->
+    <h2 class="text-2xl font-bold mb-6">Live Streams</h2>
+    <div id="streams-list" class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-16" aria-live="polite"></div>
+    <div id="streams-fb" class="mb-16"></div>
+
+    <!-- All Events (live) -->
+    <h2 class="text-2xl font-bold mb-6">All Events</h2>
+    <div id="programs-events" class="space-y-4" aria-live="polite"></div>
+    <div id="programs-events-fb" class="mt-6"></div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, emptyState, errorState } from '../../lib/api-fleet';
+
+  (async function loadStreams() {
+    const el = document.getElementById('streams-list')!;
+    const fb = document.getElementById('streams-fb')!;
+    el.innerHTML = '<div class="card p-8 text-center text-sm" style="color: var(--color-muted);">Checking for live streams…</div>';
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/masjid/live-streams');
+      const list = res.data ?? [];
+      if (!list.length) {
+        el.innerHTML = '';
+        fb.innerHTML = emptyState('No live streams scheduled. Check back on Jumu\'ah, in shaa Allah.');
+        return;
+      }
+      el.innerHTML = list.map((s) => `
+        <div class="card p-6">
+          <div class="flex items-center gap-2 mb-3">
+            ${s.isLive ? '<span class="badge" style="background: rgb(220,38,38,0.12); color: #DC2626;">● LIVE</span>' : '<span class="badge badge-primary">Scheduled</span>'}
+          </div>
+          <h3 class="font-bold mb-2">${esc(s.title)}</h3>
+          ${s.description ? `<p class="text-sm mb-4" style="color: var(--color-muted);">${esc(s.description)}</p>` : ''}
+          ${s.streamUrl ? `<a href="${esc(s.streamUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary text-sm">Watch Stream</a>` : ''}
+        </div>`).join('');
+      fb.innerHTML = '';
+    } catch (err) {
+      el.innerHTML = '';
+      fb.innerHTML = errorState(err);
+    }
+  })();
+
+  (async function loadEvents() {
+    const el = document.getElementById('programs-events')!;
+    const fb = document.getElementById('programs-events-fb')!;
+    el.innerHTML = '<div class="card p-8 text-center text-sm" style="color: var(--color-muted);">Loading events…</div>';
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/masjid/events');
+      const list = res.data ?? [];
+      if (!list.length) {
+        el.innerHTML = '';
+        fb.innerHTML = emptyState('No events scheduled yet.');
+        return;
+      }
+      el.innerHTML = list.map((ev) => `
+        <a href="/masjid/events/${esc(ev.slug || ev.id)}" class="card p-5 flex flex-col sm:flex-row sm:items-center gap-3 block card-hover">
+          <div class="sm:w-44 shrink-0">
+            <span class="badge badge-primary">${ev.startDate ? new Date(ev.startDate).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : 'TBA'}</span>
+          </div>
+          <div class="flex-1">
+            <h3 class="font-bold">${esc(ev.title)}</h3>
+            ${ev.description ? `<p class="text-sm mt-1 line-clamp-2" style="color: var(--color-muted);">${esc(ev.description)}</p>` : ''}
+          </div>
+          ${ev.location ? `<span class="text-sm shrink-0" style="color: var(--color-muted);">${esc(ev.location)}</span>` : ''}
+        </a>`).join('');
+      fb.innerHTML = '';
+    } catch (err) {
+      el.innerHTML = '';
+      fb.innerHTML = errorState(err);
+    }
+  })();
+</script>

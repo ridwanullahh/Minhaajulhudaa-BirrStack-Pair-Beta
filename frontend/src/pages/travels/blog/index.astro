@@ -1,0 +1,50 @@
+---
+import PlatformLayout from '../../../layouts/PlatformLayout.astro';
+// BismiLLAH — travels blog list (CF Pages zero-worker). Hydrates live from
+// /api/travels/blog on the BirrStack pair backend.
+---
+
+<PlatformLayout title="Blog - Minhaajulhudaa Travels" platform="travels">
+  <section class="container-app py-12">
+    <h1 class="text-3xl md:text-4xl font-extrabold mb-4">Travel Blog</h1>
+    <p style="color: var(--color-muted);" class="mb-8">Pilgrimage journals, destination guides and preparation tips.</p>
+
+    <div id="blog-list" class="grid grid-cols-1 md:grid-cols-3 gap-6" aria-live="polite"></div>
+    <div id="blog-fb" class="mt-6"></div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, skeletonCards, emptyState, errorState } from '../../../lib/api-fleet';
+
+  (async function load() {
+    const el = document.getElementById('blog-list')!;
+    const fb = document.getElementById('blog-fb')!;
+    el.innerHTML = skeletonCards(6);
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/travels/blog');
+      const posts = res.data ?? [];
+      if (!posts.length) {
+        el.innerHTML = '';
+        fb.innerHTML = emptyState('No articles published yet.');
+        return;
+      }
+      el.innerHTML = posts.map((post) => `
+        <article class="card card-hover overflow-hidden">
+          <div class="aspect-[16/9] bg-[rgb(5,179,77,0.1)]">
+            ${post.featuredImageUrl ? `<img src="${esc(post.featuredImageUrl)}" alt="${esc(post.title)}" class="w-full h-full object-cover" loading="lazy" />` : ''}
+          </div>
+          <div class="p-6">
+            ${post.category ? `<span class="badge badge-accent mb-3 inline-block">${esc(post.category)}</span>` : ''}
+            <h2 class="font-bold mb-2 line-clamp-2">${esc(post.title)}</h2>
+            <p class="text-sm mb-4 line-clamp-3" style="color: var(--color-muted);">${esc(post.excerpt)}</p>
+            <a href="/travels/blog/${esc(post.slug)}" class="btn btn-outline w-full">Read More</a>
+          </div>
+        </article>`).join('');
+      fb.innerHTML = '';
+    } catch (err) {
+      el.innerHTML = '';
+      fb.innerHTML = errorState(err);
+    }
+  })();
+</script>

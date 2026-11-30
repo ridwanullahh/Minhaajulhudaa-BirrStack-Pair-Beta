@@ -1,0 +1,67 @@
+---
+import PlatformLayout from '../../../layouts/PlatformLayout.astro';
+// BismiLLAH — hajj/umrah packages grid (CF Pages zero-worker). Hydrates live
+// from /api/travels/packages filtered by type 'hajj-umrah'.
+---
+
+<PlatformLayout title="Hajj & Umrah - Minhaajulhudaa Travels" platform="travels">
+  <section class="container-app py-12">
+    <h1 class="text-3xl md:text-4xl font-extrabold mb-4">Hajj &amp; Umrah Packages</h1>
+    <p style="color: var(--color-muted);" class="mb-8">Complete pilgrimage packages with visa, flights, hotels and scholarly guidance.</p>
+
+    <div id="hajj-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6" aria-live="polite"></div>
+    <div id="hajj-fb" class="mt-6"></div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, fmtMoney, skeletonCards, emptyState, errorState } from '../../../lib/api-fleet';
+
+  (async function load() {
+    const el = document.getElementById('hajj-grid')!;
+    const fb = document.getElementById('hajj-fb')!;
+    el.innerHTML = skeletonCards(6);
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/travels/packages');
+      const list = (res.data ?? []).filter((p) => {
+        const t = String(p.type || p.category || '').toLowerCase();
+        return t.includes('hajj') || t.includes('umrah') || t.includes('hajj-umrah');
+      });
+      if (!list.length) {
+        el.innerHTML = '';
+        fb.innerHTML = emptyState('No pilgrimage packages published yet — contact us for the coming season.');
+        return;
+      }
+      el.innerHTML = list.map((p) => {
+        const base = Number(p.basePrice ?? p.price ?? 0);
+        return `
+        <div class="card card-hover overflow-hidden">
+          <div class="aspect-[16/9] bg-[rgb(5,179,77,0.1)] flex items-center justify-center">
+            ${p.imageUrl || p.thumbnailUrl ? `<img src="${esc(p.imageUrl || p.thumbnailUrl)}" alt="${esc(p.title)}" class="w-full h-full object-cover" loading="lazy" />`
+              : `<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: var(--color-primary);"><path d="M3 21h18M5 21V10l7-6 7 6v11M9 21v-6h6v6M12 3v2"/></svg>`}
+          </div>
+          <div class="p-6">
+            <div class="flex items-center justify-between mb-3">
+              <span class="badge badge-primary">${esc(p.type || p.category || 'Hajj & Umrah')}</span>
+              ${p.isFeatured ? '<span class="badge badge-accent">Featured</span>' : ''}
+            </div>
+            <h2 class="text-lg font-bold mb-2">${esc(p.title)}</h2>
+            ${p.description ? `<p class="text-sm mb-4 line-clamp-3" style="color: var(--color-muted);">${esc(p.description)}</p>` : ''}
+            <div class="flex items-center justify-between mb-4">
+              <span class="font-bold" style="color: var(--color-primary);">${base ? fmtMoney(base) : 'Ask for quote'}</span>
+              <span class="text-xs" style="color: var(--color-muted);">${esc(p.duration || '')}</span>
+            </div>
+            <div class="flex gap-2">
+              <a href="/travels/hajj-umrah/${esc(p.slug)}" class="btn btn-outline text-sm flex-1">Details</a>
+              <a href="/travels/book?package=${esc(p.slug)}" class="btn btn-primary text-sm flex-1">Book</a>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+      fb.innerHTML = '';
+    } catch (err) {
+      el.innerHTML = '';
+      fb.innerHTML = errorState(err);
+    }
+  })();
+</script>

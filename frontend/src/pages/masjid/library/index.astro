@@ -1,0 +1,50 @@
+---
+import PlatformLayout from '../../../layouts/PlatformLayout.astro';
+// BismiLLAH — masjid bookshop/library list (CF Pages zero-worker). Hydrates
+// live from /api/masjid/books on the BirrStack pair backend.
+---
+
+<PlatformLayout title="Bookshop - Minhaajulhudaa Masjid" platform="masjid">
+  <section class="container-app py-12">
+    <h1 class="text-3xl md:text-4xl font-extrabold mb-4">Islamic Bookshop</h1>
+    <p style="color: var(--color-muted);" class="mb-8">Authentic Islamic books — Quran tafsir, hadith collections, fiqh and more.</p>
+
+    <div id="books-list" class="grid grid-cols-2 md:grid-cols-4 gap-5" aria-live="polite"></div>
+    <div id="books-fb" class="mt-6"></div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, fmtMoney, skeletonCards, emptyState, errorState } from '../../../lib/api-fleet';
+
+  (async function load() {
+    const el = document.getElementById('books-list')!;
+    const fb = document.getElementById('books-fb')!;
+    el.innerHTML = skeletonCards(8);
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/masjid/books');
+      const list = res.data ?? [];
+      if (!list.length) {
+        el.innerHTML = '';
+        fb.innerHTML = emptyState('No books in the bookshop yet.');
+        return;
+      }
+      el.innerHTML = list.map((b) => `
+        <a href="/masjid/library/${esc(b.slug || b.id)}" class="card card-hover overflow-hidden block">
+          <div class="aspect-[3/4] bg-[rgb(5,179,77,0.08)]">
+            ${b.coverImageUrl ? `<img src="${esc(b.coverImageUrl)}" alt="${esc(b.title)}" class="w-full h-full object-cover" loading="lazy" />`
+              : `<div class="w-full h-full flex items-center justify-center"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: var(--color-primary);"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div>`}
+          </div>
+          <div class="p-4">
+            <h2 class="font-semibold text-sm line-clamp-2">${esc(b.title)}</h2>
+            ${b.author ? `<p class="text-xs mt-1" style="color: var(--color-muted);">${esc(b.author)}</p>` : ''}
+            ${b.price ? `<p class="text-sm font-bold mt-2" style="color: var(--color-primary);">${fmtMoney(b.price)}</p>` : ''}
+          </div>
+        </a>`).join('');
+      fb.innerHTML = '';
+    } catch (err) {
+      el.innerHTML = '';
+      fb.innerHTML = errorState(err);
+    }
+  })();
+</script>

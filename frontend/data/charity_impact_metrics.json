@@ -1,0 +1,82 @@
+[
+  {
+    "metricKey": "families_helped",
+    "metricLabel": "Families Helped",
+    "value": 1250,
+    "unit": "families",
+    "category": "general",
+    "period": "2026",
+    "updatedAt": "2026-08-21T16:57:24.970Z",
+    "id": "charity_impact_metrics_0_mt4mfnxw"
+  },
+  {
+    "metricKey": "meals_served",
+    "metricLabel": "Meals Served",
+    "value": 45000,
+    "unit": "meals",
+    "category": "food",
+    "period": "2026",
+    "updatedAt": "2026-08-21T16:57:24.970Z",
+    "id": "charity_impact_metrics_1_mt4mfnxw"
+  },
+  {
+    "metricKey": "water_wells_built",
+    "metricLabel": "Water Wells Built",
+    "value": 12,
+    "unit": "wells",
+    "category": "water",
+    "period": "2026",
+    "updatedAt": "2026-08-15T16:57:24.970Z",
+    "id": "charity_impact_metrics_2_mt4mfnxw"
+  },
+  {
+    "metricKey": "orphans_sponsored",
+    "metricLabel": "Orphans Sponsored",
+    "value": 50,
+    "unit": "children",
+    "category": "orphans",
+    "period": "2026",
+    "updatedAt": "2026-08-19T16:57:24.970Z",
+    "id": "charity_impact_metrics_3_mt4mfnxw"
+  },
+  {
+    "metricKey": "medical_cases",
+    "metricLabel": "Medical Cases Assisted",
+    "value": 25,
+    "unit": "cases",
+    "category": "medical",
+    "period": "2026",
+    "updatedAt": "2026-08-17T16:57:24.970Z",
+    "id": "charity_impact_metrics_4_mt4mfnxw"
+  },
+  {
+    "metricKey": "women_trained",
+    "metricLabel": "Women Trained",
+    "value": 100,
+    "unit": "women",
+    "category": "education",
+    "period": "2026",
+    "updatedAt": "2026-08-12T16:57:24.970Z",
+    "id": "charity_impact_metrics_5_mt4mfnxw"
+  },
+  {
+    "metricKey": "shelters_provided",
+    "metricLabel": "Shelters Provided",
+    "value": 52,
+    "unit": "shelters",
+    "category": "shelter",
+    "period": "2026",
+    "updatedAt": "2026-08-20T16:57:24.970Z",
+    "id": "charity_impact_metrics_6_mt4mfnxw"
+  },
+  {
+    "metricKey": "volunteers_active",
+    "metricLabel": "Active Volunteers",
+    "value": 45,
+    "unit": "volunteers",
+    "category": "general",
+    "period": "2026",
+    "updatedAt": "2026-08-21T16:57:24.970Z",
+    "id": "charity_impact_metrics_7_mt4mfnxw"
+  }
+]

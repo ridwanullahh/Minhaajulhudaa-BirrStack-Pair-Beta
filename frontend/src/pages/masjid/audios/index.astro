@@ -1,0 +1,54 @@
+---
+import PlatformLayout from '../../../layouts/PlatformLayout.astro';
+// BismiLLAH — audio library list (CF Pages zero-worker). Hydrates live from
+// /api/masjid/audios on the BirrStack pair backend.
+---
+
+<PlatformLayout title="Audio Library - Minhaajulhudaa Masjid" platform="masjid">
+  <section class="container-app py-12">
+    <h1 class="text-3xl md:text-4xl font-extrabold mb-4">Audio Library</h1>
+    <p style="color: var(--color-muted);" class="mb-8">Khutbahs, lectures, Quran recitations and nasheed recordings.</p>
+
+    <div id="audios-list" class="grid grid-cols-1 md:grid-cols-3 gap-6" aria-live="polite"></div>
+    <div id="audios-fb" class="mt-6"></div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, skeletonCards, emptyState, errorState } from '../../../lib/api-fleet';
+
+  (async function load() {
+    const el = document.getElementById('audios-list')!;
+    const fb = document.getElementById('audios-fb')!;
+    el.innerHTML = skeletonCards(6);
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/masjid/audios');
+      const list = res.data ?? [];
+      if (!list.length) {
+        el.innerHTML = '';
+        fb.innerHTML = emptyState('No audio recordings published yet.');
+        return;
+      }
+      el.innerHTML = list.map((a) => `
+        <div class="card card-hover p-6">
+          <div class="flex items-center gap-3 mb-3">
+            <div class="w-10 h-10 rounded-lg shrink-0 flex items-center justify-center" style="background: rgb(5,179,77,0.1);">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--color-primary);"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+            </div>
+            <span class="badge badge-accent">${esc(a.category || a.type || 'Audio')}</span>
+          </div>
+          <h2 class="font-bold mb-1">${esc(a.title)}</h2>
+          ${a.speaker || a.reciter ? `<p class="text-xs mb-3" style="color: var(--color-muted);">${esc(a.speaker || a.reciter)}</p>` : ''}
+          ${a.description ? `<p class="text-sm mb-4 line-clamp-2" style="color: var(--color-muted);">${esc(a.description)}</p>` : ''}
+          <div class="flex items-center gap-2">
+            ${a.audioUrl || a.fileUrl ? `<audio controls preload="none" class="w-full h-9"><source src="${esc(a.audioUrl || a.fileUrl)}" /></audio>` : ''}
+            <a href="/masjid/audios/${esc(a.slug || a.id)}" class="text-xs font-medium whitespace-nowrap" style="color: var(--color-primary);">Details →</a>
+          </div>
+        </div>`).join('');
+      fb.innerHTML = '';
+    } catch (err) {
+      el.innerHTML = '';
+      fb.innerHTML = errorState(err);
+    }
+  })();
+</script>

@@ -1,0 +1,72 @@
+---
+import PlatformLayout from '../../../layouts/PlatformLayout.astro';
+// BismiLLAH — static view shell (CF Pages zero-worker). The slug is read from
+// window.location.pathname at RUNTIME and the course is fetched live from
+// /api/school/courses/:identifier on the BirrStack pair backend. Lessons are
+// fetched live as well.
+---
+
+<PlatformLayout title="Course - Minhaajulhudaa School" platform="school">
+  <article class="container-app py-8 md:py-12 max-w-3xl">
+    <a href="/school/courses" class="text-sm font-medium mb-6 inline-flex items-center gap-1" style="color: var(--color-primary);">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      Back to Courses
+    </a>
+    <div id="course-detail" aria-live="polite"></div>
+  </article>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, renderMd, errorState, slugFromPath } from '../../../lib/api-fleet';
+
+  (async function load() {
+    const el = document.getElementById('course-detail') as HTMLDivElement;
+    el.innerHTML = '<div class="card p-10 text-center" style="color: var(--color-muted);">Loading course…</div>';
+    const slug = slugFromPath(/^\/school\/courses\/([^/]+)\/?$/);
+    if (!slug) {
+      el.innerHTML = errorState(new Error('Course not found.'));
+      return;
+    }
+    try {
+      const res = await apiGet<{ success: boolean; data: any }>('/api/school/courses/' + encodeURIComponent(slug));
+      const c = res?.data;
+      if (!c) {
+        el.innerHTML = errorState(new Error('Course not found.'));
+        return;
+      }
+      document.title = (c.title || 'Course') + ' - Minhaajulhudaa School';
+      const bodyHtml = typeof c.content === 'string' ? await renderMd(c.content)
+        : typeof c.description === 'string' ? await renderMd(c.description) : '';
+      let lessonsHtml = '';
+      try {
+        const lres = await apiGet<{ success: boolean; data: any[] }>('/api/school/lessons');
+        const lessons = (lres.data ?? []).filter((l) => l.courseId === c.id || l.courseSlug === c.slug || l.courseName === c.title);
+        if (lessons.length) {
+          lessonsHtml = `
+          <h2 class="text-xl font-bold mt-10 mb-4">Lessons</h2>
+          <div class="space-y-3">${lessons.map((l) => `
+            <div class="card p-4 flex items-center justify-between gap-3">
+              <div>
+                <div class="font-medium text-sm">${esc(l.title)}</div>
+                ${l.duration ? `<div class="text-xs mt-1" style="color: var(--color-muted);">${esc(l.duration)}</div>` : ''}
+              </div>
+              <span class="badge">${esc(l.order ?? l.orderIndex ?? '')}</span>
+            </div>`).join('')}</div>`;
+        }
+      } catch { /* lessons optional */ }
+
+      el.innerHTML = `
+        ${c.imageUrl ? `<img src="${esc(c.imageUrl)}" alt="${esc(c.title)}" class="w-full aspect-[16/9] object-cover rounded-2xl mb-6" />` : ''}
+        <span class="badge badge-primary mb-3">${esc(c.subject || c.category || 'Course')}</span>
+        <h1 class="text-3xl md:text-4xl font-extrabold mb-4">${esc(c.title)}</h1>
+        <div class="flex flex-wrap gap-2 mb-6">
+          ${c.gradeLevel ? `<span class="badge badge-accent">${esc(c.gradeLevel)}</span>` : ''}
+          ${c.level ? `<span class="badge">${esc(c.level)}</span>` : ''}
+        </div>
+        ${bodyHtml ? `<div class="prose max-w-none article-content">${bodyHtml}</div>` : ''}
+        ${lessonsHtml}`;
+    } catch (err) {
+      el.innerHTML = errorState(err);
+    }
+  })();
+</script>

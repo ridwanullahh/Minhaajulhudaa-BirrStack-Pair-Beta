@@ -1,0 +1,51 @@
+---
+import PlatformLayout from '../../../layouts/PlatformLayout.astro';
+// BismiLLAH — travels courses list (CF Pages zero-worker). Hydrates live from
+// /api/travels/courses on the BirrStack pair backend.
+---
+
+<PlatformLayout title="Courses - Minhaajulhudaa Travels" platform="travels">
+  <section class="container-app py-12">
+    <h1 class="text-3xl md:text-4xl font-extrabold mb-4">Pilgrim Courses</h1>
+    <p style="color: var(--color-muted);" class="mb-8">Prepare for your journey — Hajj and Umrah rituals, du'a and practical training.</p>
+
+    <div id="courses-list" class="grid grid-cols-1 md:grid-cols-3 gap-6" aria-live="polite"></div>
+    <div id="courses-fb" class="mt-6"></div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, skeletonCards, emptyState, errorState } from '../../../lib/api-fleet';
+
+  (async function load() {
+    const el = document.getElementById('courses-list')!;
+    const fb = document.getElementById('courses-fb')!;
+    el.innerHTML = skeletonCards(6);
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/travels/courses');
+      const list = res.data ?? [];
+      if (!list.length) {
+        el.innerHTML = '';
+        fb.innerHTML = emptyState('No courses published yet.');
+        return;
+      }
+      el.innerHTML = list.map((c) => `
+        <a href="/travels/courses/${esc(c.slug || c.id)}" class="card card-hover overflow-hidden block">
+          <div class="aspect-[16/9] bg-[rgb(5,179,77,0.1)] flex items-center justify-center">
+            ${c.imageUrl || c.thumbnailUrl ? `<img src="${esc(c.imageUrl || c.thumbnailUrl)}" alt="${esc(c.title)}" class="w-full h-full object-cover" loading="lazy" />`
+              : `<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: var(--color-primary);"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>`}
+          </div>
+          <div class="p-6">
+            ${c.category ? `<span class="badge badge-primary mb-3 inline-block">${esc(c.category)}</span>` : ''}
+            <h2 class="text-lg font-bold mb-2">${esc(c.title)}</h2>
+            ${c.description ? `<p class="text-sm mb-4 line-clamp-3" style="color: var(--color-muted);">${esc(c.description)}</p>` : ''}
+            <span class="text-sm font-medium" style="color: var(--color-primary);">View Course →</span>
+          </div>
+        </a>`).join('');
+      fb.innerHTML = '';
+    } catch (err) {
+      el.innerHTML = '';
+      fb.innerHTML = errorState(err);
+    }
+  })();
+</script>

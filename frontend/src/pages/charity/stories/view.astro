@@ -1,0 +1,65 @@
+---
+import PlatformLayout from '../../../layouts/PlatformLayout.astro';
+// BismiLLAH — static view shell (CF Pages zero-worker). The slug is read from
+// window.location.pathname at RUNTIME and the story is fetched live from
+// /api/charity/stories/:identifier on the BirrStack pair backend.
+---
+
+<PlatformLayout title="Story - Minhaajulhudaa Charity" platform="charity">
+  <article class="container-app py-8 md:py-12 max-w-3xl">
+    <a href="/charity/stories" class="text-sm font-medium mb-6 inline-flex items-center gap-1" style="color: var(--color-primary);">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      Back to Stories
+    </a>
+    <div id="story-detail" aria-live="polite"></div>
+  </article>
+
+  <style is:global>
+    .article-content h1 { font-size: 2rem; font-weight: 700; margin: 1.5rem 0 1rem; color: var(--color-foreground); }
+    .article-content h2 { font-size: 1.5rem; font-weight: 700; margin: 1.5rem 0 0.75rem; color: var(--color-foreground); }
+    .article-content h3 { font-size: 1.25rem; font-weight: 600; margin: 1.25rem 0 0.5rem; color: var(--color-foreground); }
+    .article-content p { margin: 0.75rem 0; line-height: 1.8; color: var(--color-muted); }
+    .article-content ul, .article-content ol { margin: 0.75rem 0; padding-left: 1.5rem; }
+    .article-content ul { list-style: disc; }
+    .article-content ol { list-style: decimal; }
+    .article-content li { margin: 0.375rem 0; color: var(--color-muted); }
+    .article-content blockquote { border-left: 3px solid var(--color-primary); padding-left: 1rem; margin: 1rem 0; color: var(--color-muted); font-style: italic; }
+    .article-content img { max-width: 100%; height: auto; border-radius: 6px; margin: 0.75rem 0; }
+    .article-content a { color: var(--color-primary); text-decoration: underline; }
+  </style>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, renderMd, errorState, slugFromPath } from '../../../lib/api-fleet';
+
+  (async function load() {
+    const el = document.getElementById('story-detail') as HTMLDivElement;
+    el.innerHTML = '<div class="card p-10 text-center" style="color: var(--color-muted);">Loading story…</div>';
+    const slug = slugFromPath(/^\/charity\/stories\/([^/]+)\/?$/);
+    if (!slug) {
+      el.innerHTML = errorState(new Error('Story not found.'));
+      return;
+    }
+    try {
+      const res = await apiGet<{ success: boolean; data: any }>('/api/charity/stories/' + encodeURIComponent(slug));
+      const s = res?.data;
+      if (!s) {
+        el.innerHTML = errorState(new Error('Story not found.'));
+        return;
+      }
+      document.title = (s.title || 'Story') + ' - Minhaajulhudaa Charity';
+      const bodyHtml = typeof s.content === 'string' ? await renderMd(s.content) : '';
+      el.innerHTML = `
+        ${s.imageUrl ? `<img src="${esc(s.imageUrl)}" alt="${esc(s.title)}" class="w-full aspect-[16/9] object-cover rounded-2xl mb-6" />` : ''}
+        <h1 class="text-3xl md:text-4xl font-extrabold mb-4">${esc(s.title)}</h1>
+        ${s.publishedAt ? `<p class="text-sm mb-6" style="color: var(--color-muted);">${new Date(s.publishedAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>` : ''}
+        ${bodyHtml ? `<div class="prose max-w-none article-content">${bodyHtml}</div>` : ''}
+        <div class="mt-10 card p-6 text-center" style="background: linear-gradient(135deg, rgb(5,179,77,0.08), rgb(242,185,28,0.08));">
+          <h3 class="font-bold mb-2">Change more lives</h3>
+          <a href="/charity/campaigns" class="btn btn-primary">Donate to a Campaign</a>
+        </div>`;
+    } catch (err) {
+      el.innerHTML = errorState(err);
+    }
+  })();
+</script>

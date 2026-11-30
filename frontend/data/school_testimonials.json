@@ -1,0 +1,34 @@
+[
+  {
+    "authorName": "Alhaji Muhammad Ali",
+    "role": "Parent",
+    "content": "My son completed his Hifz at Minhaajulhudaa. The teachers are dedicated and the environment is perfect for Islamic learning.",
+    "rating": 5,
+    "status": "approved",
+    "id": "school_testimonials_0_mt4mfnxs"
+  },
+  {
+    "authorName": "Mrs. Fatima Ibrahim",
+    "role": "Parent",
+    "content": "My daughter can now read and understand Arabic texts independently. The Arabic immersion program is excellent.",
+    "rating": 5,
+    "status": "approved",
+    "id": "school_testimonials_1_mt4mfnxs"
+  },
+  {
+    "authorName": "Ustadh Abdullah Olatunji",
+    "role": "Community Scholar",
+    "content": "The graduates of Minhaajulhudaa are well-prepared for advanced Islamic studies. The curriculum is thorough and authentic.",
+    "rating": 5,
+    "status": "approved",
+    "id": "school_testimonials_2_mt4mfnxs"
+  },
+  {
+    "authorName": "Mrs. Khadijah Bello",
+    "role": "Parent",
+    "content": "The Tahdheeb (Islamic etiquette) program has transformed my children's behavior at home. May Allah reward the teachers.",
+    "rating": 5,
+    "status": "approved",
+    "id": "school_testimonials_3_mt4mfnxs"
+  }
+]

@@ -1,0 +1,63 @@
+[
+  {
+    "email": "muhammad.ali@example.com",
+    "name": "Muhammad Ali",
+    "phone": "+2348062222222",
+    "totalDonated": 250000,
+    "donationCount": 5,
+    "firstDonationAt": "2026-02-23T16:57:24.970Z",
+    "lastDonationAt": "2026-08-20T16:57:24.970Z",
+    "isRecurring": false,
+    "tags": [
+      "regular"
+    ],
+    "id": "masjid_donors_0_mt4mfnxu",
+    "slug": "muhammad-ali"
+  },
+  {
+    "email": "fatima.i@example.com",
+    "name": "Fatima Ibrahim",
+    "phone": "+2348063333333",
+    "totalDonated": 125000,
+    "donationCount": 3,
+    "firstDonationAt": "2026-04-24T16:57:24.970Z",
+    "lastDonationAt": "2026-08-19T16:57:24.970Z",
+    "isRecurring": true,
+    "tags": [
+      "recurring",
+      "zakaat"
+    ],
+    "id": "masjid_donors_1_mt4mfnxu",
+    "slug": "fatima-ibrahim"
+  },
+  {
+    "email": "abdullah.o@example.com",
+    "name": "Abdullah Okafor",
+    "phone": "+2348064444444",
+    "totalDonated": 375000,
+    "donationCount": 8,
+    "firstDonationAt": "2026-02-03T16:57:24.970Z",
+    "lastDonationAt": "2026-08-17T16:57:24.970Z",
+    "isRecurring": true,
+    "tags": [
+      "major-donor",
+      "recurring"
+    ],
+    "id": "masjid_donors_2_mt4mfnxu",
+    "slug": "abdullah-okafor"
+  },
+  {
+    "email": "anonymous@example.com",
+    "name": "Anonymous",
+    "totalDonated": 150000,
+    "donationCount": 6,
+    "firstDonationAt": "2026-05-24T16:57:24.970Z",
+    "lastDonationAt": "2026-08-21T16:57:24.970Z",
+    "isRecurring": false,
+    "tags": [
+      "anonymous"
+    ],
+    "id": "masjid_donors_3_mt4mfnxu",
+    "slug": "anonymous"
+  }
+]

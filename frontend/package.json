@@ -1,0 +1,40 @@
+{
+  "name": "minhaajulhudaa-beta",
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Minhaajulhudaa multi-platform organization (School, Masjid, Charity, Travels) built with Astro and Lightbase",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "node scripts/build-pages.mjs",
+    "preview": "astro preview",
+    "astro": "astro",
+    "build:astro": "astro build"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.2.1",
+    "@tailwindcss/vite": "^4.0.0",
+    "astro": "^7.4.7",
+    "dotenv": "^17.4.2",
+    "source-map-js": "^1.2.2",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.7.0",
+    "undici": "^8.12.4",
+    "vite": "^8.3.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/cookie": "^0.6.0",
+    "lightbase-edge": "^0.1.5"
+  },
+  "allowScripts": {
+    "esbuild@0.25.12": true,
+    "esbuild@0.27.7": true,
+    "sharp@0.34.5": true
+  },
+  "overrides": {
+    "zod": "^4.6.7",
+    "source-map-js": "^1.2.2",
+    "undici": "^8.12.4"
+  }
+}

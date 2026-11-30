@@ -1,0 +1,51 @@
+---
+import PlatformLayout from '../../../layouts/PlatformLayout.astro';
+// BismiLLAH — masjid events list (CF Pages zero-worker). Hydrates live from
+// /api/masjid/events on the BirrStack pair backend.
+---
+
+<PlatformLayout title="Events - Minhaajulhudaa Masjid" platform="masjid">
+  <section class="container-app py-12">
+    <h1 class="text-3xl md:text-4xl font-extrabold mb-4">Masjid Events</h1>
+    <p style="color: var(--color-muted);" class="mb-8">Khutbahs, halaqahs, community gatherings and special programs.</p>
+
+    <div id="events-list" class="grid grid-cols-1 md:grid-cols-3 gap-6" aria-live="polite"></div>
+    <div id="events-fb" class="mt-6"></div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, skeletonCards, emptyState, errorState } from '../../../lib/api-fleet';
+
+  (async function load() {
+    const el = document.getElementById('events-list')!;
+    const fb = document.getElementById('events-fb')!;
+    el.innerHTML = skeletonCards(6);
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/masjid/events');
+      const list = res.data ?? [];
+      if (!list.length) {
+        el.innerHTML = '';
+        fb.innerHTML = emptyState('No events scheduled yet.');
+        return;
+      }
+      el.innerHTML = list.map((ev) => `
+        <a href="/masjid/events/${esc(ev.slug || ev.id)}" class="card card-hover overflow-hidden block">
+          <div class="aspect-[16/9] bg-[rgb(5,179,77,0.1)] flex items-center justify-center">
+            ${ev.imageUrl ? `<img src="${esc(ev.imageUrl)}" alt="${esc(ev.title)}" class="w-full h-full object-cover" loading="lazy" />`
+              : `<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: var(--color-primary);"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`}
+          </div>
+          <div class="p-6">
+            <span class="badge badge-primary mb-3 inline-block">${ev.startDate ? new Date(ev.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'TBA'}</span>
+            <h2 class="font-bold mb-2">${esc(ev.title)}</h2>
+            ${ev.description ? `<p class="text-sm mb-3 line-clamp-3" style="color: var(--color-muted);">${esc(ev.description)}</p>` : ''}
+            ${ev.location ? `<p class="text-xs" style="color: var(--color-muted);">${esc(ev.location)}</p>` : ''}
+          </div>
+        </a>`).join('');
+      fb.innerHTML = '';
+    } catch (err) {
+      el.innerHTML = '';
+      fb.innerHTML = errorState(err);
+    }
+  })();
+</script>

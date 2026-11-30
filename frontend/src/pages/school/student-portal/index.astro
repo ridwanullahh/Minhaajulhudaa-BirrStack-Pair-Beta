@@ -1,0 +1,107 @@
+---
+import PlatformLayout from '../../../layouts/PlatformLayout.astro';
+// BismiLLAH — student portal (CF Pages zero-worker). Looks up records live via
+// GET /api/school/portal?studentId= on the BirrStack pair backend.
+---
+
+<PlatformLayout title="Student Portal - Minhaajulhudaa School" platform="school">
+  <section class="container-app py-12">
+    <div class="flex items-center justify-between mb-8">
+      <div>
+        <h1 class="text-3xl font-extrabold">Student Portal</h1>
+        <p style="color: var(--color-muted);" class="mt-1">Access your academic records, courses, and assignments.</p>
+      </div>
+    </div>
+
+    <div class="card p-6 md:p-8 max-w-2xl">
+      <form id="portal-form" class="flex flex-col sm:flex-row gap-3" novalidate>
+        <input id="studentId" type="text" class="input flex-1" placeholder="Enter your Student ID" required />
+        <button type="submit" id="portal-btn" class="btn btn-primary whitespace-nowrap">View Records</button>
+      </form>
+      <p id="portal-error" class="hidden text-sm p-3 rounded-lg mt-4" style="background: rgb(220,38,38,0.1); color: #DC2626;"></p>
+    </div>
+
+    <div id="portal-data" class="mt-8" aria-live="polite"></div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, fmtMoney, emptyState, errorState } from '../../../lib/api-fleet';
+
+  const form = document.getElementById('portal-form') as HTMLFormElement;
+  const errEl = document.getElementById('portal-error') as HTMLParagraphElement;
+  const dataEl = document.getElementById('portal-data') as HTMLDivElement;
+
+  function section(title: string, inner: string): string {
+    return `<div class="card p-6 mb-6"><h2 class="text-lg font-bold mb-4">${esc(title)}</h2>${inner}</div>`;
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errEl.classList.add('hidden');
+    const studentId = (document.getElementById('studentId') as HTMLInputElement).value.trim();
+    if (!studentId) {
+      errEl.textContent = 'Please enter your Student ID.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    try {
+      localStorage.setItem('minhaaj_student_id', studentId);
+    } catch { /* private mode */ }
+
+    dataEl.innerHTML = '<div class="card p-10 text-center text-sm" style="color: var(--color-muted);">Loading records…</div>';
+    try {
+      const res = await apiGet<{ success: boolean; data: any }>('/api/school/portal?studentId=' + encodeURIComponent(studentId));
+      const d = res?.data ?? {};
+      const student = d.student ?? {};
+      const courses = d.courses ?? d.enrollments ?? [];
+      const assignments = d.assignments ?? [];
+      const invoices = d.invoices ?? [];
+
+      let html = '';
+      if (student.firstName || student.name) {
+        html += section('Profile', `
+          <div class="grid sm:grid-cols-2 gap-3 text-sm">
+            <div><span style="color: var(--color-muted);">Name:</span> <span class="font-medium">${esc(student.firstName ?? student.name ?? '')} ${esc(student.lastName ?? '')}</span></div>
+            <div><span style="color: var(--color-muted);">Student ID:</span> <span class="font-medium">${esc(student.studentId ?? studentId)}</span></div>
+            <div><span style="color: var(--color-muted);">Class:</span> <span class="font-medium">${esc(student.className ?? '-')}</span></div>
+            <div><span style="color: var(--color-muted);">Status:</span> <span class="badge badge-primary">${esc(student.enrollmentStatus ?? 'active')}</span></div>
+          </div>`);
+      }
+      html += section('My Courses', courses.length ? `
+        <div class="overflow-x-auto"><table class="w-full text-sm">
+          <thead><tr class="text-left" style="color: var(--color-muted); border-bottom: 1px solid var(--color-border);">
+            <th class="pb-2 font-medium">Course</th><th class="pb-2 font-medium hidden sm:table-cell">Teacher</th><th class="pb-2 text-right font-medium">Status</th>
+          </tr></thead>
+          <tbody>${courses.map((c: any) => `<tr style="border-bottom: 1px solid var(--color-border);"><td class="py-2 font-medium">${esc(c.title || c.courseName || c.name || '-')}</td><td class="py-2 hidden sm:table-cell" style="color: var(--color-muted);">${esc(c.teacherName || c.teacher || '-')}</td><td class="py-2 text-right"><span class="badge">${esc(c.status || 'active')}</span></td></tr>`).join('')}</tbody>
+        </table></div>` : '<p class="text-sm" style="color: var(--color-muted);">No course enrollments found.</p>');
+
+      html += section('Assignments', assignments.length ? `
+        <div class="space-y-3">${assignments.map((a: any) => `
+          <div class="p-3 rounded-lg border" style="border-color: var(--color-border);">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-medium text-sm">${esc(a.title || '-')}</span>
+              <span class="badge badge-accent">${esc(a.status || a.dueDate || '-')}</span>
+            </div>
+          </div>`).join('')}</div>` : '<p class="text-sm" style="color: var(--color-muted);">No assignments posted.</p>');
+
+      html += section('Fees & Invoices', invoices.length ? `
+        <div class="overflow-x-auto"><table class="w-full text-sm">
+          <thead><tr class="text-left" style="color: var(--color-muted); border-bottom: 1px solid var(--color-border);">
+            <th class="pb-2 font-medium">Reference</th><th class="pb-2 text-right font-medium">Amount</th><th class="pb-2 text-right font-medium">Status</th>
+          </tr></thead>
+          <tbody>${invoices.map((inv: any) => `<tr style="border-bottom: 1px solid var(--color-border);"><td class="py-2 font-medium">${esc(inv.reference || inv.id)}</td><td class="py-2 text-right">${fmtMoney(inv.amount)}</td><td class="py-2 text-right"><span class="badge">${esc(inv.status || '-')}</span></td></tr>`).join('')}</tbody>
+        </table></div>` : '<p class="text-sm" style="color: var(--color-muted);">No invoices on record.</p>');
+
+      dataEl.innerHTML = html;
+    } catch (err) {
+      dataEl.innerHTML = errorState(err);
+    }
+  });
+
+  // Pre-fill remembered student id (client convenience)
+  try {
+    const saved = localStorage.getItem('minhaaj_student_id');
+    if (saved) (document.getElementById('studentId') as HTMLInputElement).value = saved;
+  } catch { /* private mode */ }
+</script>

@@ -1,0 +1,82 @@
+---
+import PlatformLayout from '../../../layouts/PlatformLayout.astro';
+// BismiLLAH — charity campaigns grid (CF Pages zero-worker). Hydrates live
+// from /api/charity/campaigns; each card links to its donate detail view.
+---
+
+<PlatformLayout title="Campaigns - Minhaajulhudaa Charity" platform="charity">
+  <section class="container-app py-12">
+    <h1 class="text-3xl md:text-4xl font-extrabold mb-4">Active Campaigns</h1>
+    <p style="color: var(--color-muted);" class="mb-8">Give towards a cause — every naira is accounted for with amanah.</p>
+
+    <div class="flex flex-wrap gap-2 mb-8" id="campaign-filters"></div>
+    <div id="campaigns-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6" aria-live="polite"></div>
+    <div id="campaigns-fb" class="mt-6"></div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, fmtMoney, skeletonCards, emptyState, errorState } from '../../../lib/api-fleet';
+
+  let all: any[] = [];
+
+  function render(list: any[]) {
+    const el = document.getElementById('campaigns-grid')!;
+    if (!list.length) {
+      el.innerHTML = '';
+      document.getElementById('campaigns-fb')!.innerHTML = emptyState('No campaigns match this filter.');
+      return;
+    }
+    el.innerHTML = list.map((c) => {
+      const raised = Number(c.raisedAmount ?? 0);
+      const goal = Number(c.goalAmount ?? 0);
+      const pct = goal > 0 ? Math.min(100, Math.round((raised / goal) * 100)) : 0;
+      return `
+      <div class="card card-hover overflow-hidden">
+        <div class="aspect-[16/9] bg-[rgb(5,179,77,0.1)] flex items-center justify-center">
+          ${c.imageUrl ? `<img src="${esc(c.imageUrl)}" alt="${esc(c.title)}" class="w-full h-full object-cover" loading="lazy" />`
+            : `<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: var(--color-primary);"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`}
+        </div>
+        <div class="p-6">
+          ${c.category ? `<span class="badge badge-primary mb-3 inline-block">${esc(c.category)}</span>` : ''}
+          <h2 class="font-bold mb-2">${esc(c.title)}</h2>
+          ${c.description ? `<p class="text-sm mb-4 line-clamp-3" style="color: var(--color-muted);">${esc(c.description)}</p>` : ''}
+          <div class="w-full h-2 rounded-full mb-2" style="background: var(--color-border);">
+            <div class="h-2 rounded-full" style="width: ${pct}%; background: var(--color-primary);"></div>
+          </div>
+          <div class="flex items-center justify-between text-xs mb-4">
+            <span class="font-medium">${fmtMoney(raised)} raised</span>
+            <span style="color: var(--color-muted);">of ${fmtMoney(goal)} · ${pct}%</span>
+          </div>
+          <a href="/charity/campaigns/${esc(c.slug || c.id)}" class="btn btn-primary w-full">Donate to this cause</a>
+        </div>
+      </div>`;
+    }).join('');
+    document.getElementById('campaigns-fb')!.innerHTML = '';
+  }
+
+  (async function load() {
+    const el = document.getElementById('campaigns-grid')!;
+    const fb = document.getElementById('campaigns-fb')!;
+    el.innerHTML = skeletonCards(6);
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/charity/campaigns');
+      all = res.data ?? [];
+      const categories = [...new Set(all.map((c) => c.category).filter(Boolean))];
+      if (categories.length) {
+        const filters = document.getElementById('campaign-filters')!;
+        filters.innerHTML = `<button class="badge badge-primary" data-cat="">All</button>` + categories.map((cat) => `<button class="badge" style="background: var(--color-surface); border: 1px solid var(--color-border); color: var(--color-muted);" data-cat="${esc(cat)}">${esc(cat)}</button>`).join('');
+        filters.querySelectorAll('button[data-cat]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const cat = (btn as HTMLElement).dataset.cat ?? '';
+            render(cat ? all.filter((c) => c.category === cat) : all);
+          });
+        });
+      }
+      render(all);
+    } catch (err) {
+      el.innerHTML = '';
+      fb.innerHTML = errorState(err);
+    }
+  })();
+</script>

@@ -1,0 +1,53 @@
+---
+import PlatformLayout from '../../../layouts/PlatformLayout.astro';
+// BismiLLAH — static view shell (CF Pages zero-worker). The slug is read from
+// window.location.pathname at RUNTIME and the event is fetched live from
+// /api/masjid/events/:identifier on the BirrStack pair backend.
+---
+
+<PlatformLayout title="Event - Minhaajulhudaa Masjid" platform="masjid">
+  <article class="container-app py-8 md:py-12 max-w-3xl">
+    <a href="/masjid/events" class="text-sm font-medium mb-6 inline-flex items-center gap-1" style="color: var(--color-primary);">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      Back to Events
+    </a>
+    <div id="event-detail" aria-live="polite"></div>
+  </article>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, renderMd, errorState, slugFromPath } from '../../../lib/api-fleet';
+
+  (async function load() {
+    const el = document.getElementById('event-detail') as HTMLDivElement;
+    el.innerHTML = '<div class="card p-10 text-center" style="color: var(--color-muted);">Loading event…</div>';
+    const slug = slugFromPath(/^\/masjid\/events\/([^/]+)\/?$/);
+    if (!slug) {
+      el.innerHTML = errorState(new Error('Event not found.'));
+      return;
+    }
+    try {
+      const res = await apiGet<{ success: boolean; data: any }>('/api/masjid/events/' + encodeURIComponent(slug));
+      const ev = res?.data;
+      if (!ev) {
+        el.innerHTML = errorState(new Error('Event not found.'));
+        return;
+      }
+      document.title = (ev.title || 'Event') + ' - Minhaajulhudaa Masjid';
+      const bodyHtml = typeof ev.content === 'string' ? await renderMd(ev.content)
+        : typeof ev.description === 'string' ? await renderMd(ev.description) : '';
+      const fmt = (d?: string) => d ? new Date(d).toLocaleString('en-US', { dateStyle: 'full', timeStyle: 'short' }) : '';
+      el.innerHTML = `
+        ${ev.imageUrl ? `<img src="${esc(ev.imageUrl)}" alt="${esc(ev.title)}" class="w-full aspect-[16/9] object-cover rounded-2xl mb-6" />` : ''}
+        <h1 class="text-3xl md:text-4xl font-extrabold mb-4">${esc(ev.title)}</h1>
+        <div class="card p-6 mb-6 space-y-2 text-sm">
+          ${ev.startDate ? `<div><span style="color: var(--color-muted);">Starts:</span> <span class="font-medium">${fmt(ev.startDate)}</span></div>` : ''}
+          ${ev.endDate ? `<div><span style="color: var(--color-muted);">Ends:</span> <span class="font-medium">${fmt(ev.endDate)}</span></div>` : ''}
+          ${ev.location ? `<div><span style="color: var(--color-muted);">Location:</span> <span class="font-medium">${esc(ev.location)}</span></div>` : ''}
+        </div>
+        ${bodyHtml ? `<div class="prose max-w-none article-content">${bodyHtml}</div>` : ''}`;
+    } catch (err) {
+      el.innerHTML = errorState(err);
+    }
+  })();
+</script>

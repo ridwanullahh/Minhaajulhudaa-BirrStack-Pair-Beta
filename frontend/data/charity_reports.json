@@ -1,0 +1,46 @@
+[
+  {
+    "title": "Annual Impact Report 2025",
+    "type": "annual",
+    "period": "2025",
+    "summary": "Comprehensive review of achievements, financial summary, and impact metrics for 2025.",
+    "fileUrl": "https://minhaajulhudaa.com/files/report.pdf",
+    "data": {
+      "totalRaised": 45000000,
+      "totalDisbursed": 42300000,
+      "beneficiaries": 1250
+    },
+    "generatedAt": "2026-07-23T16:57:24.970Z",
+    "id": "charity_reports_0_mt4mfnxx",
+    "slug": "annual-impact-report-2025"
+  },
+  {
+    "title": "Q2 2026 Financial Report",
+    "type": "financial",
+    "period": "Q2 2026",
+    "summary": "Financial breakdown for the second quarter of 2026.",
+    "fileUrl": "https://minhaajulhudaa.com/files/report.pdf",
+    "data": {
+      "income": 15000000,
+      "expenses": 13200000,
+      "campaigns": 6
+    },
+    "generatedAt": "2026-08-12T16:57:24.970Z",
+    "id": "charity_reports_1_mt4mfnxx",
+    "slug": "q2-2026-financial-report"
+  },
+  {
+    "title": "Water Project Impact Report",
+    "type": "impact",
+    "period": "2025-2026",
+    "summary": "Detailed report on water well projects, beneficiaries, and outcomes.",
+    "fileUrl": "https://minhaajulhudaa.com/files/report.pdf",
+    "data": {
+      "wellsBuilt": 12,
+      "beneficiaries": 6000
+    },
+    "generatedAt": "2026-08-15T16:57:24.970Z",
+    "id": "charity_reports_2_mt4mfnxx",
+    "slug": "water-project-impact-report"
+  }
+]

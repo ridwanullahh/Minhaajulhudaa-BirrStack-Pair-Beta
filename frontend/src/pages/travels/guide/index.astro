@@ -1,0 +1,44 @@
+---
+import PlatformLayout from '../../../layouts/PlatformLayout.astro';
+// BismiLLAH — travel guides/resources list (CF Pages zero-worker). Hydrates
+// live from /api/travels/resources on the BirrStack pair backend.
+---
+
+<PlatformLayout title="Travel Guides - Minhaajulhudaa Travels" platform="travels">
+  <section class="container-app py-12">
+    <h1 class="text-3xl md:text-4xl font-extrabold mb-4">Travel Guides &amp; Resources</h1>
+    <p style="color: var(--color-muted);" class="mb-8">Visa requirements, packing lists, ritual guides and travel tips.</p>
+
+    <div id="guides-list" class="grid grid-cols-1 md:grid-cols-3 gap-6" aria-live="polite"></div>
+    <div id="guides-fb" class="mt-6"></div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, skeletonCards, emptyState, errorState } from '../../../lib/api-fleet';
+
+  (async function load() {
+    const el = document.getElementById('guides-list')!;
+    const fb = document.getElementById('guides-fb')!;
+    el.innerHTML = skeletonCards(6);
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/travels/resources');
+      const list = res.data ?? [];
+      if (!list.length) {
+        el.innerHTML = '';
+        fb.innerHTML = emptyState('No guides published yet.');
+        return;
+      }
+      el.innerHTML = list.map((r) => `
+        <a href="/travels/guide/${esc(r.slug || r.id)}" class="card card-hover p-6 block">
+          ${r.category ? `<span class="badge badge-primary mb-3 inline-block">${esc(r.category)}</span>` : ''}
+          <h2 class="font-bold mb-2">${esc(r.title)}</h2>
+          ${r.description || r.excerpt ? `<p class="text-sm line-clamp-3" style="color: var(--color-muted);">${esc(r.description || r.excerpt)}</p>` : ''}
+        </a>`).join('');
+      fb.innerHTML = '';
+    } catch (err) {
+      el.innerHTML = '';
+      fb.innerHTML = errorState(err);
+    }
+  })();
+</script>

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Ramadan Timetable Available",
+    "message": "The Ramadan timetable for Taraweeh and Sahur is now available. Please pick up a copy at the masjid office or download from our website.",
+    "type": "info",
+    "active": true,
+    "startsAt": "2026-08-20T16:57:24.970Z",
+    "endsAt": "2026-09-21T16:57:24.970Z",
+    "createdAt": "2026-08-20T16:57:24.970Z",
+    "id": "masjid_announcements_0_mt4mfnxt",
+    "slug": "ramadan-timetable-available"
+  },
+  {
+    "title": "New Halaqah Series: Tafsir of Juz Amma",
+    "message": "Join us every Tuesday after Maghrib for a new halaqah series on the Tafsir of Juz Amma, led by Imam Yusuf Olatunji.",
+    "type": "success",
+    "active": true,
+    "startsAt": "2026-08-17T16:57:24.970Z",
+    "endsAt": "2026-10-21T16:57:24.970Z",
+    "createdAt": "2026-08-17T16:57:24.970Z",
+    "id": "masjid_announcements_1_mt4mfnxt",
+    "slug": "new-halaqah-series-tafsir-of-juz-amma"
+  },
+  {
+    "title": "Masjid Expansion Project",
+    "message": "Alhamdulillah, we are expanding the sisters' section to accommodate more worshippers. Please support this project with your donations.",
+    "type": "urgent",
+    "active": true,
+    "startsAt": "2026-08-12T16:57:24.970Z",
+    "endsAt": "2026-11-20T16:57:24.970Z",
+    "createdAt": "2026-08-12T16:57:24.970Z",
+    "id": "masjid_announcements_2_mt4mfnxt",
+    "slug": "masjid-expansion-project"
+  }
+]

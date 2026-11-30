@@ -1,0 +1,89 @@
+---
+import PlatformLayout from '../../../layouts/PlatformLayout.astro';
+// BismiLLAH — static view shell (CF Pages zero-worker). The product slug is
+// read from window.location.pathname at RUNTIME; the product is located live
+// from the catalog endpoints on the BirrStack pair backend. Add-to-cart
+// persists to localStorage (minhaaj_shop_cart) and checkout POSTs the order.
+---
+
+<PlatformLayout title="Product - Minhaajulhudaa School" platform="school">
+  <section class="container-app py-8 md:py-12 max-w-4xl">
+    <a href="/school/shop" class="text-sm font-medium mb-6 inline-flex items-center gap-1" style="color: var(--color-primary);">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      Back to Shop
+    </a>
+    <div id="product-detail" aria-live="polite"></div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, fmtMoney, errorState, slugFromPath } from '../../../lib/api-fleet';
+
+  const CART_KEY = 'minhaaj_shop_cart';
+
+  async function fetchCatalog(): Promise<any[]> {
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/school/shop');
+      const items = Array.isArray(res?.data) ? res.data : [];
+      if (items.length) return items;
+    } catch { /* alternate path */ }
+    try {
+      const alt = await apiGet<{ success: boolean; data: any[] }>('/api/school/shop/products');
+      return Array.isArray(alt?.data) ? alt.data : [];
+    } catch { return []; }
+  }
+
+  function addToCart(product: any) {
+    let cart: any[] = [];
+    try { cart = JSON.parse(localStorage.getItem(CART_KEY) || '[]'); } catch {}
+    const item = { id: product.id, title: product.title || product.name, price: Number(product.price ?? 0), quantity: 1 };
+    const existing = cart.find((c) => String(c.id) === String(item.id));
+    if (existing) existing.quantity += 1;
+    else cart.push(item);
+    try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch {}
+    if (window.showToast) window.showToast('Added to cart — BismiLLAH!', 'success');
+  }
+
+  (async function load() {
+    const el = document.getElementById('product-detail') as HTMLDivElement;
+    el.innerHTML = '<div class="card p-10 text-center" style="color: var(--color-muted);">Loading product…</div>';
+    const slug = slugFromPath(/^\/school\/shop\/([^/]+)\/?$/);
+    if (!slug) {
+      el.innerHTML = errorState(new Error('Product not found.'));
+      return;
+    }
+    try {
+      const products = await fetchCatalog();
+      const p = products.find((x) => x.slug === slug || x.id === slug);
+      if (!p) {
+        el.innerHTML = errorState(new Error('Product not found.'));
+        return;
+      }
+      document.title = (p.title || p.name || 'Product') + ' - Minhaajulhudaa School Shop';
+      const image = p.imageUrl || (Array.isArray(p.images) ? p.images[0] : p.images) || '';
+      const stock = p.stockQuantity !== undefined ? p.stockQuantity : p.stock;
+      const out = stock !== undefined && stock <= 0;
+      el.innerHTML = `
+      <div class="grid md:grid-cols-2 gap-8">
+        <div class="card overflow-hidden">
+          <div class="aspect-square bg-[rgb(5,179,77,0.05)]">
+            ${image ? `<img src="${esc(image)}" alt="${esc(p.title || p.name)}" class="w-full h-full object-cover" />` : ''}
+          </div>
+        </div>
+        <div>
+          <h1 class="text-3xl font-extrabold mb-2">${esc(p.title || p.name)}</h1>
+          ${p.category ? `<span class="badge badge-primary mb-3 inline-block">${esc(p.category)}</span>` : ''}
+          <p class="text-2xl font-bold mb-4" style="color: var(--color-primary);">${p.price ? fmtMoney(p.price) : 'Free'}</p>
+          ${p.description ? `<p class="text-sm mb-6" style="color: var(--color-muted);">${esc(p.description)}</p>` : ''}
+          <div class="flex items-center gap-3">
+            <button id="add-to-cart" class="btn btn-primary" ${out ? 'disabled' : ''}>${out ? 'Out of Stock' : 'Add to Cart'}</button>
+            <a href="/school/shop/cart" class="btn btn-outline">Go to Cart</a>
+          </div>
+        </div>
+      </div>`;
+      document.getElementById('add-to-cart')?.addEventListener('click', () => addToCart(p));
+    } catch (err) {
+      el.innerHTML = errorState(err);
+    }
+  })();
+</script>

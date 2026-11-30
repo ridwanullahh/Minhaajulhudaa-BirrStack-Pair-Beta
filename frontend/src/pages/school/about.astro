@@ -1,0 +1,113 @@
+---
+import PlatformLayout from '../../layouts/PlatformLayout.astro';
+// BismiLLAH — CF Pages zero-worker static shell. Staff + testimonials hydrate
+// live from the BirrStack pair backend (/api/school/staff, /api/school/testimonials).
+const values = [
+  { title: 'Excellence', desc: 'Striving for the highest standards in academics and character.' },
+  { title: 'Faith', desc: 'Rooting every action in Islamic values and the love of Allah.' },
+  { title: 'Compassion', desc: 'Nurturing empathy and care for all of Allah\'s creation.' },
+  { title: 'Innovation', desc: 'Embracing modern learning while honoring tradition.' },
+];
+---
+
+<PlatformLayout title="About - Minhaajulhudaa School" platform="school">
+  <section class="container-app py-12">
+    <div class="max-w-4xl">
+      <span class="badge badge-accent mb-4">About Us</span>
+      <h1 class="text-3xl md:text-5xl font-extrabold mb-6">About Minhaajulhudaa School</h1>
+      <p class="text-lg mb-8" style="color: var(--color-muted);">
+        Nurturing minds with knowledge and faith — combining academic excellence with authentic Islamic values.
+      </p>
+    </div>
+  </section>
+
+  <section class="container-app pb-8">
+    <div id="about-page-content" class="prose max-w-4xl" style="color: var(--color-muted);"></div>
+  </section>
+
+  <!-- Values -->
+  <section class="container-app py-8">
+    <h2 class="text-2xl md:text-3xl font-bold text-center mb-8">Our Core Values</h2>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      {values.map((v) => (
+        <div class="card card-hover p-6 text-center">
+          <h3 class="font-bold mb-2" style="color: var(--color-primary);">{v.title}</h3>
+          <p class="text-sm" style="color: var(--color-muted);">{v.desc}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <!-- Staff (live) -->
+  <section class="container-app py-16">
+    <h2 class="text-2xl md:text-3xl font-bold text-center mb-12">Our Staff</h2>
+    <div id="staff-grid" class="grid grid-cols-2 md:grid-cols-4 gap-6" aria-live="polite"></div>
+    <div id="staff-fb" class="mt-6"></div>
+  </section>
+
+  <!-- Testimonials (live) -->
+  <section class="container-app py-16">
+    <h2 class="text-2xl md:text-3xl font-bold text-center mb-12">What Parents Say</h2>
+    <div id="about-testimonials" class="grid grid-cols-1 md:grid-cols-3 gap-6" aria-live="polite"></div>
+    <div id="about-testimonials-fb" class="mt-6"></div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, renderMd, skeletonCards, emptyState, errorState } from '../../lib/api-fleet';
+
+  (async function loadPageContent() {
+    const el = document.getElementById('about-page-content')!;
+    try {
+      const res = await apiGet<{ success: boolean; data: any }>('/api/school/pages/about');
+      const page = res?.data;
+      if (page?.content) {
+        const md = typeof page.content === 'string' ? page.content : JSON.stringify(page.content);
+        el.innerHTML = await renderMd(md);
+      }
+    } catch { /* optional page body — hero copy above is already honest */ }
+  })();
+
+  (async function loadStaff() {
+    const el = document.getElementById('staff-grid')!;
+    const fb = document.getElementById('staff-fb')!;
+    el.innerHTML = skeletonCards(4);
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/school/staff');
+      const list = (res.data ?? []).slice(0, 8);
+      el.innerHTML = list.map((s) => `
+        <div class="card p-6 text-center">
+          ${s.photoUrl ? `<img src="${esc(s.photoUrl)}" alt="${esc(s.name || s.firstName || 'Staff')}" class="w-20 h-20 rounded-full mx-auto mb-3 object-cover" loading="lazy" />`
+            : `<div class="w-20 h-20 rounded-full mx-auto mb-3 flex items-center justify-center text-xl font-bold" style="background: rgb(5,179,77,0.1); color: var(--color-primary);">${esc(String(s.name || s.firstName || 'S').charAt(0).toUpperCase())}</div>`}
+          <h3 class="font-bold text-sm">${esc(s.name || [s.firstName, s.lastName].filter(Boolean).join(' '))}</h3>
+          <p class="text-xs mb-2" style="color: var(--color-muted);">${esc(s.title || s.role || 'Staff')}</p>
+          ${s.qualifications ? `<p class="text-xs" style="color: var(--color-muted);">${esc(s.qualifications)}</p>` : ''}
+        </div>`).join('');
+      fb.innerHTML = list.length ? '' : emptyState('Staff directory coming soon.');
+    } catch (err) {
+      el.innerHTML = '';
+      fb.innerHTML = errorState(err);
+    }
+  })();
+
+  (async function loadTestimonials() {
+    const el = document.getElementById('about-testimonials')!;
+    const fb = document.getElementById('about-testimonials-fb')!;
+    el.innerHTML = skeletonCards(3);
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/school/testimonials');
+      const list = (res.data ?? []).slice(0, 3);
+      el.innerHTML = list.map((t) => `
+        <div class="card p-6">
+          <div class="flex gap-1 mb-4">${Array.from({ length: Math.max(1, Math.min(5, Number(t.rating) || 5)) }).map(() => '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="color: var(--color-accent);"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>').join('')}</div>
+          <p class="text-sm mb-4" style="color: var(--color-muted);">"${esc(t.content)}"</p>
+          <div class="font-semibold text-sm">${esc(t.authorName)}</div>
+          <div class="text-xs" style="color: var(--color-muted);">${esc(t.authorRole)}</div>
+        </div>`).join('');
+      fb.innerHTML = list.length ? '' : emptyState('No testimonials yet.');
+    } catch (err) {
+      el.innerHTML = '';
+      fb.innerHTML = errorState(err);
+    }
+  })();
+</script>

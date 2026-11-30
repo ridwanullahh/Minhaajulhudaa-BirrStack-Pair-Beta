@@ -1,0 +1,147 @@
+---
+import PlatformLayout from '../../layouts/PlatformLayout.astro';
+// BismiLLAH — travels home (CF Pages zero-worker). Featured packages, reviews
+// and blog hydrate live from the BirrStack pair backend.
+---
+
+<PlatformLayout title="Minhaajulhudaa Travels - Hajj, Umrah & Tours" platform="travels">
+  <!-- Hero -->
+  <section class="relative overflow-hidden">
+    <div class="container-app py-12 md:py-20">
+      <div class="max-w-3xl fade-in">
+        <span class="badge badge-accent mb-4">Travels — Hajj &amp; Umrah</span>
+        <h1 class="text-4xl md:text-6xl font-extrabold leading-tight mb-6">
+          Your Journey of a <span style="color: var(--color-primary);">Lifetime</span>, Handled with <span style="color: var(--color-accent);">Amanah</span>
+        </h1>
+        <p class="text-lg md:text-xl mb-8" style="color: var(--color-muted);">
+          Carefully curated Hajj and Umrah packages plus guided tours — visa, flights, accommodation and guidance, all arranged for you.
+        </p>
+        <div class="flex flex-col sm:flex-row gap-3">
+          <a href="/travels/hajj-umrah" class="btn btn-primary">Hajj &amp; Umrah Packages</a>
+          <a href="/travels/tours" class="btn btn-ghost">Guided Tours</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Featured packages (live) -->
+  <section class="container-app py-16">
+    <h2 class="text-2xl md:text-3xl font-bold mb-8">Featured Packages</h2>
+    <div id="featured-packages" class="grid grid-cols-1 md:grid-cols-2 gap-6" aria-live="polite"></div>
+    <div id="featured-fb" class="mt-6"></div>
+  </section>
+
+  <!-- Reviews (live) -->
+  <section class="container-app py-16">
+    <div class="flex items-center justify-between mb-8">
+      <h2 class="text-2xl md:text-3xl font-bold">What Pilgrims Say</h2>
+      <a href="/travels/reviews" class="text-sm font-medium" style="color: var(--color-primary);">View All</a>
+    </div>
+    <div id="reviews-list" class="grid grid-cols-1 md:grid-cols-3 gap-6" aria-live="polite"></div>
+    <div id="reviews-fb" class="mt-6"></div>
+  </section>
+
+  <!-- Blog (live) -->
+  <section class="container-app py-16">
+    <div class="flex items-center justify-between mb-8">
+      <h2 class="text-2xl md:text-3xl font-bold">Travel Guides</h2>
+      <a href="/travels/blog" class="text-sm font-medium" style="color: var(--color-primary);">View All</a>
+    </div>
+    <div id="blog-list" class="grid grid-cols-1 md:grid-cols-3 gap-6" aria-live="polite"></div>
+    <div id="blog-fb" class="mt-6"></div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, fmtMoney, emptyState, errorState } from '../../lib/api-fleet';
+
+  function stars(n: number) {
+    return Array.from({ length: Math.max(1, Math.min(5, Number(n) || 5)) })
+      .map(() => '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="color: var(--color-accent);"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>').join('');
+  }
+
+  function pkgCard(p: any): string {
+    const base = Number(p.basePrice ?? p.price ?? 0);
+    return `
+    <div class="card card-hover overflow-hidden">
+      <div class="aspect-[16/9] bg-[rgb(5,179,77,0.1)] flex items-center justify-center">
+        ${p.imageUrl || p.thumbnailUrl ? `<img src="${esc(p.imageUrl || p.thumbnailUrl)}" alt="${esc(p.title)}" class="w-full h-full object-cover" loading="lazy" />`
+          : `<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: var(--color-primary);"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>`}
+      </div>
+      <div class="p-6">
+        <div class="flex items-center justify-between mb-3">
+          <span class="badge badge-primary">${esc(p.type || p.category || 'Package')}</span>
+          ${p.isFeatured ? '<span class="badge badge-accent">Featured</span>' : ''}
+        </div>
+        <h3 class="text-lg font-bold mb-2">${esc(p.title)}</h3>
+        ${p.description ? `<p class="text-sm mb-4 line-clamp-2" style="color: var(--color-muted);">${esc(p.description)}</p>` : ''}
+        <div class="flex items-center justify-between">
+          <span class="font-bold" style="color: var(--color-primary);">${base ? fmtMoney(base) : 'Ask for quote'}${p.duration ? `<span class="text-xs font-normal ml-1" style="color: var(--color-muted);">/ ${esc(p.duration)}</span>` : ''}</span>
+          <a href="/travels/book?package=${esc(p.slug)}" class="btn btn-primary text-sm">Book Now</a>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  (async function loadPackages() {
+    const el = document.getElementById('featured-packages')!;
+    const fb = document.getElementById('featured-fb')!;
+    el.innerHTML = '<div class="card p-8 text-center text-sm" style="color: var(--color-muted);">Loading packages…</div>';
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/travels/packages');
+      const list = (res.data ?? []).filter((p) => p.isFeatured || p.status === 'active').slice(0, 4);
+      el.innerHTML = list.length ? list.map(pkgCard).join('') : '';
+      fb.innerHTML = list.length ? '' : emptyState('No packages published yet — contact us for a custom quote.');
+    } catch (err) {
+      el.innerHTML = '';
+      fb.innerHTML = errorState(err);
+    }
+  })();
+
+  (async function loadReviews() {
+    const el = document.getElementById('reviews-list')!;
+    const fb = document.getElementById('reviews-fb')!;
+    el.innerHTML = '<div class="card p-8 text-center text-sm" style="color: var(--color-muted);">Loading reviews…</div>';
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/travels/reviews');
+      const list = (res.data ?? []).slice(0, 3);
+      el.innerHTML = list.map((r) => `
+        <div class="card p-6">
+          <div class="flex gap-1 mb-4">${stars(r.rating)}</div>
+          <p class="text-sm mb-4" style="color: var(--color-muted);">"${esc(r.content || r.comment)}"</p>
+          <div class="font-semibold text-sm">${esc(r.customerName || r.authorName || r.name || 'Pilgrim')}</div>
+          ${r.packageTitle || r.packageName ? `<div class="text-xs" style="color: var(--color-muted);">${esc(r.packageTitle || r.packageName)}</div>` : ''}
+        </div>`).join('');
+      fb.innerHTML = list.length ? '' : emptyState('No reviews yet.');
+    } catch (err) {
+      el.innerHTML = '';
+      fb.innerHTML = errorState(err);
+    }
+  })();
+
+  (async function loadBlog() {
+    const el = document.getElementById('blog-list')!;
+    const fb = document.getElementById('blog-fb')!;
+    el.innerHTML = '<div class="card p-8 text-center text-sm" style="color: var(--color-muted);">Loading articles…</div>';
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/travels/blog');
+      const list = (res.data ?? []).slice(0, 3);
+      el.innerHTML = list.map((post) => `
+        <article class="card card-hover overflow-hidden">
+          <div class="aspect-[16/9] bg-[rgb(5,179,77,0.1)]">
+            ${post.featuredImageUrl ? `<img src="${esc(post.featuredImageUrl)}" alt="${esc(post.title)}" class="w-full h-full object-cover" loading="lazy" />` : ''}
+          </div>
+          <div class="p-6">
+            ${post.category ? `<span class="badge badge-accent mb-3 inline-block">${esc(post.category)}</span>` : ''}
+            <h3 class="font-bold mb-2 line-clamp-2">${esc(post.title)}</h3>
+            <p class="text-sm mb-4 line-clamp-2" style="color: var(--color-muted);">${esc(post.excerpt)}</p>
+            <a href="/travels/blog/${esc(post.slug)}" class="text-sm font-medium" style="color: var(--color-primary);">Read More →</a>
+          </div>
+        </article>`).join('');
+      fb.innerHTML = list.length ? '' : emptyState('No articles published yet.');
+    } catch (err) {
+      el.innerHTML = '';
+      fb.innerHTML = errorState(err);
+    }
+  })();
+</script>

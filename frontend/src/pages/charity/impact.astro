@@ -1,0 +1,45 @@
+---
+import PlatformLayout from '../../layouts/PlatformLayout.astro';
+// BismiLLAH — charity impact (CF Pages zero-worker). Metrics hydrate live from
+// /api/charity/metrics on the BirrStack pair backend.
+---
+
+<PlatformLayout title="Our Impact - Minhaajulhudaa Charity" platform="charity">
+  <section class="container-app py-12">
+    <h1 class="text-3xl md:text-4xl font-extrabold mb-4">Our Impact</h1>
+    <p style="color: var(--color-muted);" class="mb-8">Numbers we hold ourselves accountable to — updated live from the field.</p>
+
+    <div id="impact-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" aria-live="polite"></div>
+    <div id="impact-fb" class="mt-6"></div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, emptyState, errorState } from '../../lib/api-fleet';
+
+  (async function load() {
+    const el = document.getElementById('impact-grid')!;
+    const fb = document.getElementById('impact-fb')!;
+    el.innerHTML = '<div class="card p-8 text-center text-sm col-span-3" style="color: var(--color-muted);">Loading metrics…</div>';
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/charity/metrics');
+      const list = res.data ?? [];
+      if (!list.length) {
+        el.innerHTML = '';
+        fb.innerHTML = emptyState('Impact metrics will be published soon.');
+        return;
+      }
+      el.innerHTML = list.map((m) => `
+        <div class="card p-6">
+          <div class="text-3xl font-extrabold mb-1" style="color: var(--color-primary);">${esc(m.value ?? m.amount ?? '—')}${m.unit ? esc(m.unit) : ''}</div>
+          <div class="font-bold text-sm mb-1">${esc(m.label || m.title || m.name || '')}</div>
+          ${m.description ? `<p class="text-xs" style="color: var(--color-muted);">${esc(m.description)}</p>` : ''}
+          ${m.period ? `<p class="text-xs mt-2" style="color: var(--color-muted);">Period: ${esc(m.period)}</p>` : ''}
+        </div>`).join('');
+      fb.innerHTML = '';
+    } catch (err) {
+      el.innerHTML = '';
+      fb.innerHTML = errorState(err);
+    }
+  })();
+</script>

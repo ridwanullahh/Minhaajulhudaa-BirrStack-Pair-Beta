@@ -1,0 +1,186 @@
+---
+import PlatformLayout from '../../layouts/PlatformLayout.astro';
+// BismiLLAH — masjid home (CF Pages zero-worker). Prayer times, announcements,
+// events and donation campaigns hydrate live from the BirrStack pair backend.
+---
+
+<PlatformLayout title="Minhaajulhudaa Masjid - House of Allah" platform="masjid">
+  <!-- Hero -->
+  <section class="relative overflow-hidden">
+    <div class="container-app py-12 md:py-20">
+      <div class="max-w-3xl fade-in">
+        <span class="badge badge-accent mb-4">Masjid — House of Allah</span>
+        <h1 class="text-4xl md:text-6xl font-extrabold leading-tight mb-6">
+          A House of <span style="color: var(--color-primary);">Worship</span>, <span style="color: var(--color-accent);">Learning</span> &amp; Community
+        </h1>
+        <p class="text-lg md:text-xl mb-8" style="color: var(--color-muted);">
+          The Masjid is the heart of our community — five daily prayers, authentic knowledge, and services that bring people closer to Allah.
+        </p>
+        <p class="arabic text-2xl mb-8" dir="rtl" style="color: var(--color-muted);">وَأَقِيمُوا الصَّلَاةَ</p>
+        <div class="flex flex-col sm:flex-row gap-3">
+          <a href="/masjid/donate" class="btn btn-primary">Support the Masjid</a>
+          <a href="/masjid/programs" class="btn btn-ghost">Programs &amp; Activities</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Prayer Times (live) -->
+  <section class="container-app -mt-8 relative z-10">
+    <div class="card p-6 md:p-8">
+      <div class="flex items-center justify-between mb-6">
+        <h2 class="text-xl font-bold">Today's Prayer Times</h2>
+        <span id="prayer-date" class="text-sm" style="color: var(--color-muted);"></span>
+      </div>
+      <div id="prayer-times" aria-live="polite">
+        <p class="text-sm" style="color: var(--color-muted);">Loading prayer times…</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Announcements (live) -->
+  <section class="container-app py-16">
+    <h2 class="text-2xl md:text-3xl font-bold mb-8">Announcements</h2>
+    <div id="announcements" class="space-y-4" aria-live="polite"></div>
+    <div id="announcements-fb" class="mt-6"></div>
+  </section>
+
+  <!-- Upcoming Events (live) -->
+  <section class="container-app py-16">
+    <div class="flex items-center justify-between mb-8">
+      <h2 class="text-2xl md:text-3xl font-bold">Upcoming Events</h2>
+      <a href="/masjid/events" class="text-sm font-medium" style="color: var(--color-primary);">View All</a>
+    </div>
+    <div id="events-list" class="grid grid-cols-1 md:grid-cols-3 gap-6" aria-live="polite"></div>
+    <div id="events-fb" class="mt-6"></div>
+  </section>
+
+  <!-- Donation Campaigns (live) -->
+  <section class="container-app py-16">
+    <div class="flex items-center justify-between mb-8">
+      <h2 class="text-2xl md:text-3xl font-bold">Support Our Campaigns</h2>
+      <a href="/masjid/donate" class="text-sm font-medium" style="color: var(--color-primary);">Donate</a>
+    </div>
+    <div id="campaigns-list" class="grid grid-cols-1 md:grid-cols-3 gap-6" aria-live="polite"></div>
+    <div id="campaigns-fb" class="mt-6"></div>
+  </section>
+
+  <!-- CTA -->
+  <section class="container-app py-16">
+    <div class="card p-8 md:p-12 text-center" style="background: linear-gradient(135deg, rgb(5,179,77,0.1), rgb(242,185,28,0.1));">
+      <h2 class="text-2xl md:text-4xl font-bold mb-4">Contribute to the House of Allah</h2>
+      <p class="mb-8 max-w-2xl mx-auto" style="color: var(--color-muted);">"Whoever builds a mosque for Allah, Allah will build for him a house in Paradise." — Donate towards zakaat, sadaqah, waqf and construction funds.</p>
+      <a href="/masjid/donate" class="btn btn-primary">Donate Now</a>
+    </div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, fmtMoney, emptyState, errorState } from '../../lib/api-fleet';
+
+  const PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+  const label = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+  (async function loadPrayerTimes() {
+    const el = document.getElementById('prayer-times')!;
+    const dateEl = document.getElementById('prayer-date')!;
+    try {
+      const res = await apiGet<{ success: boolean; date?: string; today?: any; data?: any }>('/api/masjid/prayer-times');
+      const today = res?.today ?? {};
+      if (res?.date) dateEl.textContent = String(res.date);
+      const rows = PRAYERS.map((p) => `
+        <div class="rounded-xl p-4 text-center" style="background: rgb(5,179,77,0.06);">
+          <div class="text-xs font-semibold uppercase tracking-wide mb-1" style="color: var(--color-muted);">${label(p)}</div>
+          <div class="text-lg font-bold" style="color: var(--color-primary);">${esc(today[p] || '—')}</div>
+        </div>`).join('');
+      el.innerHTML = `<div class="grid grid-cols-2 md:grid-cols-5 gap-3">${rows}</div>` +
+        (today.sunrise || today.sunset ? `<p class="text-xs mt-4 text-center" style="color: var(--color-muted);">Sunrise ${esc(today.sunrise)} · Sunset ${esc(today.sunset)}</p>` : '');
+    } catch (err) {
+      el.innerHTML = errorState(err);
+    }
+  })();
+
+  (async function loadAnnouncements() {
+    const el = document.getElementById('announcements')!;
+    const fb = document.getElementById('announcements-fb')!;
+    el.innerHTML = '<div class="card p-8 text-center text-sm" style="color: var(--color-muted);">Loading announcements…</div>';
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/masjid/announcements');
+      const list = (res.data ?? []).slice(0, 5);
+      el.innerHTML = list.map((a) => `
+        <div class="card p-5 flex gap-3 items-start">
+          <div class="w-9 h-9 rounded-lg shrink-0 flex items-center justify-center" style="background: rgb(242,185,28,0.15); color: var(--color-accent);">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+          </div>
+          <div>
+            <h3 class="font-bold text-sm">${esc(a.title)}</h3>
+            ${a.content ? `<p class="text-sm mt-1" style="color: var(--color-muted);">${esc(a.content)}</p>` : ''}
+            ${a.createdAt ? `<p class="text-xs mt-2" style="color: var(--color-muted);">${new Date(a.createdAt).toLocaleDateString()}</p>` : ''}
+          </div>
+        </div>`).join('');
+      fb.innerHTML = list.length ? '' : emptyState('No announcements at the moment.');
+    } catch (err) {
+      el.innerHTML = '';
+      fb.innerHTML = errorState(err);
+    }
+  })();
+
+  (async function loadEvents() {
+    const el = document.getElementById('events-list')!;
+    const fb = document.getElementById('events-fb')!;
+    el.innerHTML = '<div class="card p-8 text-center text-sm" style="color: var(--color-muted);">Loading events…</div>';
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/masjid/events');
+      const list = (res.data ?? []).slice(0, 3);
+      el.innerHTML = list.map((ev) => `
+        <a href="/masjid/events/${esc(ev.slug || ev.id)}" class="card card-hover p-6 block">
+          <span class="badge badge-primary mb-3 inline-block">${ev.startDate ? new Date(ev.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Event'}</span>
+          <h3 class="font-bold mb-2">${esc(ev.title)}</h3>
+          ${ev.description ? `<p class="text-sm line-clamp-2" style="color: var(--color-muted);">${esc(ev.description)}</p>` : ''}
+          ${ev.location ? `<p class="text-xs mt-3" style="color: var(--color-muted);">${esc(ev.location)}</p>` : ''}
+        </a>`).join('');
+      fb.innerHTML = list.length ? '' : emptyState('No upcoming events.');
+    } catch (err) {
+      el.innerHTML = '';
+      fb.innerHTML = errorState(err);
+    }
+  })();
+
+  (async function loadCampaigns() {
+    const el = document.getElementById('campaigns-list')!;
+    const fb = document.getElementById('campaigns-fb')!;
+    el.innerHTML = '<div class="card p-8 text-center text-sm" style="color: var(--color-muted);">Loading campaigns…</div>';
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/masjid/donation-campaigns');
+      const list = (res.data ?? []).slice(0, 3);
+      el.innerHTML = list.map((c) => {
+        const raised = Number(c.raisedAmount ?? 0);
+        const goal = Number(c.goalAmount ?? 0);
+        const pct = goal > 0 ? Math.min(100, Math.round((raised / goal) * 100)) : 0;
+        return `
+        <div class="card card-hover overflow-hidden">
+          <div class="aspect-[16/9] bg-[rgb(5,179,77,0.1)] flex items-center justify-center">
+            ${c.imageUrl ? `<img src="${esc(c.imageUrl)}" alt="${esc(c.title)}" class="w-full h-full object-cover" loading="lazy" />`
+              : `<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: var(--color-primary);"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`}
+          </div>
+          <div class="p-6">
+            <h3 class="font-bold mb-2">${esc(c.title)}</h3>
+            ${c.description ? `<p class="text-sm mb-4 line-clamp-2" style="color: var(--color-muted);">${esc(c.description)}</p>` : ''}
+            <div class="w-full h-2 rounded-full mb-2" style="background: var(--color-border);">
+              <div class="h-2 rounded-full" style="width: ${pct}%; background: var(--color-primary);"></div>
+            </div>
+            <div class="flex items-center justify-between text-xs mb-4">
+              <span class="font-medium">${fmtMoney(raised)} raised</span>
+              <span style="color: var(--color-muted);">of ${fmtMoney(goal)} (${pct}%)</span>
+            </div>
+            <a href="/masjid/donate?campaign=${esc(c.slug || c.id)}" class="btn btn-primary w-full">Donate</a>
+          </div>
+        </div>`;
+      }).join('');
+      fb.innerHTML = list.length ? '' : emptyState('No active campaigns right now.');
+    } catch (err) {
+      el.innerHTML = '';
+      fb.innerHTML = errorState(err);
+    }
+  })();
+</script>

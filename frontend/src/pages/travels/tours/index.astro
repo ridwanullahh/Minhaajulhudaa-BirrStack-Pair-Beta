@@ -1,0 +1,64 @@
+---
+import PlatformLayout from '../../../layouts/PlatformLayout.astro';
+// BismiLLAH — tours packages grid (CF Pages zero-worker). Hydrates live from
+// /api/travels/packages filtered by type 'tours'.
+---
+
+<PlatformLayout title="Guided Tours - Minhaajulhudaa Travels" platform="travels">
+  <section class="container-app py-12">
+    <h1 class="text-3xl md:text-4xl font-extrabold mb-4">Guided Tours</h1>
+    <p style="color: var(--color-muted);" class="mb-8">Islamic heritage and cultural tours — Madinah, Istanbul, Andalusia and beyond.</p>
+
+    <div id="tours-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6" aria-live="polite"></div>
+    <div id="tours-fb" class="mt-6"></div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, fmtMoney, skeletonCards, emptyState, errorState } from '../../../lib/api-fleet';
+
+  (async function load() {
+    const el = document.getElementById('tours-grid')!;
+    const fb = document.getElementById('tours-fb')!;
+    el.innerHTML = skeletonCards(6);
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/travels/packages');
+      const list = (res.data ?? []).filter((p) => {
+        const t = String(p.type || p.category || '').toLowerCase();
+        return t.includes('tour') || t === 'tours';
+      });
+      if (!list.length) {
+        el.innerHTML = '';
+        fb.innerHTML = emptyState('No tours published yet — ask us for a custom itinerary.');
+        return;
+      }
+      el.innerHTML = list.map((p) => {
+        const base = Number(p.basePrice ?? p.price ?? 0);
+        return `
+        <div class="card card-hover overflow-hidden">
+          <div class="aspect-[16/9] bg-[rgb(5,179,77,0.1)] flex items-center justify-center">
+            ${p.imageUrl || p.thumbnailUrl ? `<img src="${esc(p.imageUrl || p.thumbnailUrl)}" alt="${esc(p.title)}" class="w-full h-full object-cover" loading="lazy" />`
+              : `<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: var(--color-primary);"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>`}
+          </div>
+          <div class="p-6">
+            ${p.location || p.destination ? `<span class="badge badge-primary mb-3 inline-block">${esc(p.location || p.destination)}</span>` : ''}
+            <h2 class="text-lg font-bold mb-2">${esc(p.title)}</h2>
+            ${p.description ? `<p class="text-sm mb-4 line-clamp-3" style="color: var(--color-muted);">${esc(p.description)}</p>` : ''}
+            <div class="flex items-center justify-between mb-4">
+              <span class="font-bold" style="color: var(--color-primary);">${base ? fmtMoney(base) : 'Ask for quote'}</span>
+              <span class="text-xs" style="color: var(--color-muted);">${esc(p.duration || '')}</span>
+            </div>
+            <div class="flex gap-2">
+              <a href="/travels/tours/${esc(p.slug)}" class="btn btn-outline text-sm flex-1">Details</a>
+              <a href="/travels/book?package=${esc(p.slug)}" class="btn btn-primary text-sm flex-1">Book</a>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+      fb.innerHTML = '';
+    } catch (err) {
+      el.innerHTML = '';
+      fb.innerHTML = errorState(err);
+    }
+  })();
+</script>

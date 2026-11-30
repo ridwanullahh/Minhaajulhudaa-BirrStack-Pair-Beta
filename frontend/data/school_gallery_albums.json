@@ -1,0 +1,50 @@
+[
+  {
+    "title": "Hifz Graduation 1447 AH",
+    "description": "Celebrating our Qur'an memorization graduates.",
+    "coverImageUrl": "/images/patterns/quran.svg",
+    "images": [
+      {
+        "url": "/images/patterns/quran.svg",
+        "caption": "Graduates receiving their Ijazah certificates"
+      }
+    ],
+    "category": "achievements",
+    "eventDate": "2026-08-22",
+    "createdAt": "2026-08-08T16:57:24.970Z",
+    "id": "school_gallery_albums_0_mt4mfnxs",
+    "slug": "hifz-graduation-1447-ah"
+  },
+  {
+    "title": "Qur'an Recitation Competition",
+    "description": "Annual Qur'an recitation competition highlights.",
+    "coverImageUrl": "/images/patterns/quran.svg",
+    "images": [
+      {
+        "url": "/images/patterns/quran.svg",
+        "caption": "Students reciting with Tajweed"
+      }
+    ],
+    "category": "events",
+    "eventDate": "2026-08-22",
+    "createdAt": "2026-08-01T16:57:24.970Z",
+    "id": "school_gallery_albums_1_mt4mfnxs",
+    "slug": "quran-recitation-competition"
+  },
+  {
+    "title": "Arabic Calligraphy Exhibition",
+    "description": "Student Arabic calligraphy works.",
+    "coverImageUrl": "/images/patterns/arabesque.svg",
+    "images": [
+      {
+        "url": "/images/patterns/arabesque.svg",
+        "caption": "Beautiful calligraphy by students"
+      }
+    ],
+    "category": "academic",
+    "eventDate": "2026-08-22",
+    "createdAt": "2026-07-23T16:57:24.970Z",
+    "id": "school_gallery_albums_2_mt4mfnxs",
+    "slug": "arabic-calligraphy-exhibition"
+  }
+]

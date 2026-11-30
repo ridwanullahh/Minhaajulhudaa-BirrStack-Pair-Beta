@@ -1,0 +1,149 @@
+---
+import PlatformLayout from '../../layouts/PlatformLayout.astro';
+// BismiLLAH — charity home (CF Pages zero-worker). Impact metrics, campaigns
+// and stories hydrate live from the BirrStack pair backend.
+---
+
+<PlatformLayout title="Minhaajulhudaa Charity - Sadaqah that Changes Lives" platform="charity">
+  <!-- Hero -->
+  <section class="relative overflow-hidden">
+    <div class="container-app py-12 md:py-20">
+      <div class="max-w-3xl fade-in">
+        <span class="badge badge-accent mb-4">Charity — Sadaqah &amp; Zakaat</span>
+        <h1 class="text-4xl md:text-6xl font-extrabold leading-tight mb-6">
+          Sadaqah that <span style="color: var(--color-primary);">Changes</span> <span style="color: var(--color-accent);">Lives</span>
+        </h1>
+        <p class="text-lg md:text-xl mb-8" style="color: var(--color-muted);">
+          Every donation feeds a family, educates a child, or brings hope to someone in need — 100% donation policy, handled with amanah.
+        </p>
+        <div class="flex flex-col sm:flex-row gap-3">
+          <a href="/charity/campaigns" class="btn btn-primary">Browse Campaigns</a>
+          <a href="/charity/how-to-help" class="btn btn-ghost">How to Help</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Impact metrics (live) -->
+  <section class="container-app -mt-8 relative z-10">
+    <div id="impact-metrics" class="grid grid-cols-2 md:grid-cols-4 gap-4" aria-live="polite"></div>
+  </section>
+
+  <!-- Campaigns (live) -->
+  <section class="container-app py-16">
+    <div class="flex items-center justify-between mb-8">
+      <h2 class="text-2xl md:text-3xl font-bold">Active Campaigns</h2>
+      <a href="/charity/campaigns" class="text-sm font-medium" style="color: var(--color-primary);">View All</a>
+    </div>
+    <div id="campaigns-list" class="grid grid-cols-1 md:grid-cols-3 gap-6" aria-live="polite"></div>
+    <div id="campaigns-fb" class="mt-6"></div>
+  </section>
+
+  <!-- Stories (live) -->
+  <section class="container-app py-16">
+    <div class="flex items-center justify-between mb-8">
+      <h2 class="text-2xl md:text-3xl font-bold">Stories of Impact</h2>
+      <a href="/charity/stories" class="text-sm font-medium" style="color: var(--color-primary);">View All</a>
+    </div>
+    <div id="stories-list" class="grid grid-cols-1 md:grid-cols-3 gap-6" aria-live="polite"></div>
+    <div id="stories-fb" class="mt-6"></div>
+  </section>
+
+  <!-- CTA -->
+  <section class="container-app py-16">
+    <div class="card p-8 md:p-12 text-center" style="background: linear-gradient(135deg, rgb(5,179,77,0.1), rgb(242,185,28,0.1));">
+      <h2 class="text-2xl md:text-4xl font-bold mb-4">Give Today — Even a Little</h2>
+      <p class="mb-8 max-w-2xl mx-auto" style="color: var(--color-muted);">"Charity does not decrease wealth." — Give zakaat or sadaqah and be part of the change.</p>
+      <a href="/charity/campaigns" class="btn btn-primary">Donate Now</a>
+    </div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, fmtMoney, emptyState, errorState } from '../../lib/api-fleet';
+
+  (async function loadMetrics() {
+    const el = document.getElementById('impact-metrics')!;
+    el.innerHTML = '<div class="card p-6 col-span-2 md:col-span-4 text-center text-sm" style="color: var(--color-muted);">Loading impact metrics…</div>';
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/charity/metrics');
+      const list = (res.data ?? []).slice(0, 8);
+      if (!list.length) {
+        el.innerHTML = '';
+        return;
+      }
+      el.innerHTML = list.map((m) => `
+        <div class="card p-6 text-center">
+          <div class="text-2xl md:text-3xl font-extrabold mb-1" style="color: var(--color-primary);">${esc(m.value ?? m.amount ?? '—')}${m.unit ? esc(m.unit) : ''}</div>
+          <div class="text-sm" style="color: var(--color-muted);">${esc(m.label || m.title || m.name || '')}</div>
+        </div>`).join('');
+    } catch {
+      el.innerHTML = '';
+    }
+  })();
+
+  function campaignCard(c: any): string {
+    const raised = Number(c.raisedAmount ?? 0);
+    const goal = Number(c.goalAmount ?? 0);
+    const pct = goal > 0 ? Math.min(100, Math.round((raised / goal) * 100)) : 0;
+    return `
+    <div class="card card-hover overflow-hidden">
+      <div class="aspect-[16/9] bg-[rgb(5,179,77,0.1)] flex items-center justify-center">
+        ${c.imageUrl ? `<img src="${esc(c.imageUrl)}" alt="${esc(c.title)}" class="w-full h-full object-cover" loading="lazy" />`
+          : `<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: var(--color-primary);"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`}
+      </div>
+      <div class="p-6">
+        ${c.category ? `<span class="badge badge-primary mb-3 inline-block">${esc(c.category)}</span>` : ''}
+        <h3 class="font-bold mb-2">${esc(c.title)}</h3>
+        ${c.description ? `<p class="text-sm mb-4 line-clamp-2" style="color: var(--color-muted);">${esc(c.description)}</p>` : ''}
+        <div class="w-full h-2 rounded-full mb-2" style="background: var(--color-border);">
+          <div class="h-2 rounded-full" style="width: ${pct}%; background: var(--color-primary);"></div>
+        </div>
+        <div class="flex items-center justify-between text-xs mb-4">
+          <span class="font-medium">${fmtMoney(raised)} raised</span>
+          <span style="color: var(--color-muted);">of ${fmtMoney(goal)} · ${pct}%</span>
+        </div>
+        <a href="/charity/campaigns/${esc(c.slug || c.id)}" class="btn btn-primary w-full">Donate</a>
+      </div>
+    </div>`;
+  }
+
+  (async function loadCampaigns() {
+    const el = document.getElementById('campaigns-list')!;
+    const fb = document.getElementById('campaigns-fb')!;
+    el.innerHTML = '<div class="card p-8 text-center text-sm" style="color: var(--color-muted);">Loading campaigns…</div>';
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/charity/campaigns');
+      const list = (res.data ?? []).slice(0, 3);
+      el.innerHTML = list.length ? list.map(campaignCard).join('') : '';
+      fb.innerHTML = list.length ? '' : emptyState('No active campaigns right now.');
+    } catch (err) {
+      el.innerHTML = '';
+      fb.innerHTML = errorState(err);
+    }
+  })();
+
+  (async function loadStories() {
+    const el = document.getElementById('stories-list')!;
+    const fb = document.getElementById('stories-fb')!;
+    el.innerHTML = '<div class="card p-8 text-center text-sm" style="color: var(--color-muted);">Loading stories…</div>';
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/charity/stories');
+      const list = (res.data ?? []).slice(0, 3);
+      el.innerHTML = list.map((s) => `
+        <a href="/charity/stories/${esc(s.slug || s.id)}" class="card card-hover overflow-hidden block">
+          <div class="aspect-[16/9] bg-[rgb(242,185,28,0.12)]">
+            ${s.imageUrl ? `<img src="${esc(s.imageUrl)}" alt="${esc(s.title)}" class="w-full h-full object-cover" loading="lazy" />` : ''}
+          </div>
+          <div class="p-6">
+            <h3 class="font-bold mb-2">${esc(s.title)}</h3>
+            ${s.excerpt || s.summary ? `<p class="text-sm line-clamp-3" style="color: var(--color-muted);">${esc(s.excerpt || s.summary)}</p>` : ''}
+          </div>
+        </a>`).join('');
+      fb.innerHTML = list.length ? '' : emptyState('No stories published yet.');
+    } catch (err) {
+      el.innerHTML = '';
+      fb.innerHTML = errorState(err);
+    }
+  })();
+</script>

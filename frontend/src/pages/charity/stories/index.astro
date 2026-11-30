@@ -1,0 +1,50 @@
+---
+import PlatformLayout from '../../../layouts/PlatformLayout.astro';
+// BismiLLAH — success stories list (CF Pages zero-worker). Hydrates live from
+// /api/charity/stories on the BirrStack pair backend.
+---
+
+<PlatformLayout title="Success Stories - Minhaajulhudaa Charity" platform="charity">
+  <section class="container-app py-12">
+    <h1 class="text-3xl md:text-4xl font-extrabold mb-4">Success Stories</h1>
+    <p style="color: var(--color-muted);" class="mb-8">Real lives changed through your generosity — AlhamduliLLAH.</p>
+
+    <div id="stories-list" class="grid grid-cols-1 md:grid-cols-2 gap-6" aria-live="polite"></div>
+    <div id="stories-fb" class="mt-6"></div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, esc, skeletonCards, emptyState, errorState } from '../../../lib/api-fleet';
+
+  (async function load() {
+    const el = document.getElementById('stories-list')!;
+    const fb = document.getElementById('stories-fb')!;
+    el.innerHTML = skeletonCards(4);
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/charity/stories');
+      const list = res.data ?? [];
+      if (!list.length) {
+        el.innerHTML = '';
+        fb.innerHTML = emptyState('No stories published yet.');
+        return;
+      }
+      el.innerHTML = list.map((s) => `
+        <a href="/charity/stories/${esc(s.slug || s.id)}" class="card card-hover overflow-hidden block">
+          <div class="aspect-[16/9] bg-[rgb(242,185,28,0.12)]">
+            ${s.imageUrl ? `<img src="${esc(s.imageUrl)}" alt="${esc(s.title)}" class="w-full h-full object-cover" loading="lazy" />` : ''}
+          </div>
+          <div class="p-6">
+            ${s.category ? `<span class="badge badge-primary mb-3 inline-block">${esc(s.category)}</span>` : ''}
+            <h2 class="font-bold mb-2">${esc(s.title)}</h2>
+            ${s.excerpt || s.summary ? `<p class="text-sm line-clamp-3" style="color: var(--color-muted);">${esc(s.excerpt || s.summary)}</p>` : ''}
+            ${s.publishedAt ? `<p class="text-xs mt-3" style="color: var(--color-muted);">${new Date(s.publishedAt).toLocaleDateString()}</p>` : ''}
+          </div>
+        </a>`).join('');
+      fb.innerHTML = '';
+    } catch (err) {
+      el.innerHTML = '';
+      fb.innerHTML = errorState(err);
+    }
+  })();
+</script>

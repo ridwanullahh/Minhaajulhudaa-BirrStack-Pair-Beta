@@ -1,0 +1,44 @@
+[
+  {
+    "courseId": "course-umrah-guide",
+    "customerId": "customer-001",
+    "customerName": "Muhammad Ali",
+    "enrolledAt": "2026-08-17T16:57:24.971Z",
+    "progress": 60,
+    "completedLessons": [
+      "l1",
+      "l2",
+      "l3"
+    ],
+    "status": "active",
+    "id": "travels_enrollments_0_mt4mfnxy"
+  },
+  {
+    "courseId": "course-hajj-rituals",
+    "customerId": "customer-002",
+    "customerName": "Ibrahim Suleiman",
+    "enrolledAt": "2026-08-12T16:57:24.971Z",
+    "progress": 100,
+    "completedLessons": [
+      "l1",
+      "l2",
+      "l3",
+      "l4",
+      "l5"
+    ],
+    "status": "completed",
+    "id": "travels_enrollments_1_mt4mfnxy"
+  },
+  {
+    "courseId": "course-makkah-history",
+    "customerId": "customer-003",
+    "customerName": "Abdullah Okafor",
+    "enrolledAt": "2026-08-20T16:57:24.971Z",
+    "progress": 20,
+    "completedLessons": [
+      "l1"
+    ],
+    "status": "active",
+    "id": "travels_enrollments_2_mt4mfnxy"
+  }
+]

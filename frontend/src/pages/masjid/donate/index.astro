@@ -1,0 +1,209 @@
+---
+import PlatformLayout from '../../../layouts/PlatformLayout.astro';
+// BismiLLAH — masjid donate (CF Pages zero-worker). Posts client-side to the
+// BirrStack pair backend POST /api/masjid/donate; campaigns with goal/progress
+// hydrate live; the created donation reference is shown on success.
+---
+
+<PlatformLayout title="Donate - Minhaajulhudaa Masjid" platform="masjid">
+  <section class="container-app py-12 max-w-3xl">
+    <span class="badge badge-accent mb-4">Sadaqah &amp; Zakaat</span>
+    <h1 class="text-3xl md:text-4xl font-extrabold mb-4">Support the Masjid</h1>
+    <p style="color: var(--color-muted);" class="mb-8">"The example of those who spend their wealth in the way of Allah is like a seed which grows seven ears…" — Give towards zakaat, sadaqah, waqf, construction or operations.</p>
+
+    <!-- Campaigns (live) -->
+    <h2 class="text-xl font-bold mb-6">Current Campaigns</h2>
+    <div id="campaigns-list" class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12" aria-live="polite"></div>
+    <div id="campaigns-fb" class="mb-12"></div>
+
+    <form id="donate-form" class="card p-6 md:p-8 space-y-5" novalidate>
+      <h2 class="text-xl font-bold">Make a Donation</h2>
+      <div class="grid md:grid-cols-2 gap-5">
+        <div>
+          <label for="name" class="block text-sm font-medium mb-1.5">Full Name *</label>
+          <input id="name" name="name" type="text" class="input" required placeholder="Donor name" />
+        </div>
+        <div>
+          <label for="email" class="block text-sm font-medium mb-1.5">Email Address *</label>
+          <input id="email" name="email" type="email" class="input" required placeholder="you@example.com" />
+        </div>
+        <div>
+          <label for="amount" class="block text-sm font-medium mb-1.5">Amount (₦) *</label>
+          <input id="amount" name="amount" type="number" min="1" step="0.01" class="input" required placeholder="0.00" />
+        </div>
+        <div>
+          <label for="category" class="block text-sm font-medium mb-1.5">Category *</label>
+          <select id="category" name="category" class="input" required>
+            <option value="">Select…</option>
+            <option value="zakaat">Zakaat</option>
+            <option value="sadaqah">Sadaqah</option>
+            <option value="waqf">Waqf</option>
+            <option value="construction">Construction</option>
+            <option value="operational">Operational</option>
+            <option value="emergency">Emergency</option>
+          </select>
+        </div>
+        <div>
+          <label for="method" class="block text-sm font-medium mb-1.5">Payment Method</label>
+          <select id="method" name="method" class="input">
+            <option value="paystack">Paystack (card / bank)</option>
+            <option value="bank_transfer">Bank transfer</option>
+          </select>
+        </div>
+        <div id="campaign-wrap" class="hidden">
+          <label for="campaignId" class="block text-sm font-medium mb-1.5">Campaign</label>
+          <select id="campaignId" name="campaignId" class="input">
+            <option value="">General donation</option>
+          </select>
+        </div>
+      </div>
+      <label class="flex items-center gap-2 text-sm">
+        <input id="isAnonymous" name="isAnonymous" type="checkbox" class="w-4 h-4" />
+        Donate anonymously
+      </label>
+      <div>
+        <label for="message" class="block text-sm font-medium mb-1.5">Message / Du'a (optional)</label>
+        <textarea id="message" name="message" rows="3" class="input" placeholder="A note with your donation"></textarea>
+      </div>
+
+      <div id="form-error" class="hidden text-sm p-3 rounded-lg" style="background: rgb(220,38,38,0.1); color: #DC2626;"></div>
+      <button type="submit" id="submit-btn" class="btn btn-primary w-full">Donate Now</button>
+      <p class="text-xs" style="color: var(--color-muted);">Fields marked * are required.</p>
+    </form>
+
+    <div id="donate-success" class="hidden card p-8 mt-6 text-center" role="status">
+      <div class="w-14 h-14 rounded-full mx-auto mb-4 flex items-center justify-center" style="background: rgb(5,179,77,0.12);">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color: var(--color-primary);"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <h2 class="text-xl font-bold mb-2">Donation Recorded — Jazakum Allahu Khairan</h2>
+      <p class="text-sm mb-1" style="color: var(--color-muted);">Reference:</p>
+      <p id="donation-reference" class="font-mono font-bold text-lg mb-4" style="color: var(--color-primary);"></p>
+      <a id="donation-auth-url" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary hidden mb-4">Complete Payment Securely</a>
+      <p id="donation-note" class="text-sm" style="color: var(--color-muted);"></p>
+    </div>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiGet, apiPost, esc, fmtMoney, emptyState, errorState } from '../../../lib/api-fleet';
+
+  // Campaigns with goal/progress bars + donate preset
+  (async function loadCampaigns() {
+    const el = document.getElementById('campaigns-list')!;
+    const fb = document.getElementById('campaigns-fb')!;
+    const wrap = document.getElementById('campaign-wrap')!;
+    const select = document.getElementById('campaignId') as HTMLSelectElement;
+    el.innerHTML = '<div class="card p-8 text-center text-sm" style="color: var(--color-muted);">Loading campaigns…</div>';
+    try {
+      const res = await apiGet<{ success: boolean; data: any[] }>('/api/masjid/donation-campaigns');
+      const list = res.data ?? [];
+      if (list.length) {
+        wrap.classList.remove('hidden');
+        select.innerHTML = '<option value="">General donation</option>' + list.map((c) => `<option value="${esc(c.id)}">${esc(c.title)}</option>`).join('');
+      }
+      el.innerHTML = list.map((c) => {
+        const raised = Number(c.raisedAmount ?? 0);
+        const goal = Number(c.goalAmount ?? 0);
+        const pct = goal > 0 ? Math.min(100, Math.round((raised / goal) * 100)) : 0;
+        return `
+        <div class="card p-6">
+          <h3 class="font-bold mb-2">${esc(c.title)}</h3>
+          ${c.description ? `<p class="text-sm mb-4 line-clamp-2" style="color: var(--color-muted);">${esc(c.description)}</p>` : ''}
+          <div class="w-full h-2 rounded-full mb-2" style="background: var(--color-border);">
+            <div class="h-2 rounded-full" style="width: ${pct}%; background: var(--color-primary);"></div>
+          </div>
+          <div class="flex items-center justify-between text-xs mb-4">
+            <span class="font-medium">${fmtMoney(raised)} raised</span>
+            <span style="color: var(--color-muted);">goal ${fmtMoney(goal)} · ${pct}%</span>
+          </div>
+          <button class="btn btn-outline text-sm w-full" data-donate="${esc(c.id)}">Donate to this campaign</button>
+        </div>`;
+      }).join('');
+      fb.innerHTML = list.length ? '' : emptyState('No campaigns published — general donations are still welcome.');
+      el.querySelectorAll('[data-donate]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          select.value = (btn as HTMLElement).dataset.donate ?? '';
+          (document.getElementById('donate-form') as HTMLElement).scrollIntoView({ behavior: 'smooth' });
+        });
+      });
+    } catch (err) {
+      el.innerHTML = '';
+      fb.innerHTML = errorState(err);
+    }
+  })();
+
+  // URL preset: /masjid/donate?campaign=<id>
+  try {
+    const preset = new URLSearchParams(window.location.search).get('campaign');
+    if (preset) (document.getElementById('campaign-wrap') as HTMLElement).classList.remove('hidden');
+    // campaigns hydrate async and may overwrite options — re-apply after load
+    setTimeout(() => {
+      const preset2 = new URLSearchParams(window.location.search).get('campaign');
+      if (preset2) (document.getElementById('campaignId') as HTMLSelectElement).value = preset2;
+    }, 1200);
+  } catch { /* ignore */ }
+
+  const form = document.getElementById('donate-form') as HTMLFormElement;
+  const errEl = document.getElementById('form-error') as HTMLDivElement;
+  const okEl = document.getElementById('donate-success') as HTMLDivElement;
+  const btn = document.getElementById('submit-btn') as HTMLButtonElement;
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errEl.classList.add('hidden');
+    okEl.classList.add('hidden');
+
+    const v = (id: string) => (document.getElementById(id) as HTMLInputElement).value.trim();
+    const amount = Number(v('amount'));
+    const payload: Record<string, unknown> = {
+      name: v('name'),
+      email: v('email'),
+      amount,
+      category: v('category'),
+      method: (document.getElementById('method') as HTMLSelectElement).value || 'paystack',
+      isAnonymous: (document.getElementById('isAnonymous') as HTMLInputElement).checked,
+      message: v('message') || undefined,
+    };
+    const campaignId = v('campaignId');
+    if (campaignId) payload.campaignId = campaignId;
+
+    const errors: string[] = [];
+    if (!payload.name) errors.push('Name is required.');
+    if (!payload.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(payload.email))) errors.push('A valid email address is required.');
+    if (!amount || amount <= 0) errors.push('Enter a valid donation amount.');
+    if (!payload.category) errors.push('Choose a donation category.');
+    if (errors.length) {
+      errEl.textContent = errors.join(' ');
+      errEl.classList.remove('hidden');
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Recording donation…';
+    try {
+      const res = await apiPost<{ success: boolean; data?: any; reference?: string; authorizationUrl?: string; error?: string }>(
+        '/api/masjid/donate', payload, { auth: false });
+      const data = res?.data ?? {};
+      const reference = data?.reference || res?.reference || data?.id || '';
+      const authUrl = data?.authorizationUrl || res?.authorizationUrl || '';
+      form.classList.add('hidden');
+      document.getElementById('donation-reference')!.textContent = reference ? String(reference) : 'Check your email';
+      const authLink = document.getElementById('donation-auth-url') as HTMLAnchorElement;
+      if (authUrl) {
+        authLink.href = authUrl;
+        authLink.classList.remove('hidden');
+        document.getElementById('donation-note')!.textContent = 'Complete your payment in the secure checkout link above.';
+      } else {
+        document.getElementById('donation-note')!.textContent = 'Use your reference as the bank transfer narration. BarakAllahu feek!';
+      }
+      okEl.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err: any) {
+      errEl.textContent = err?.message || 'Donation failed — please try again.';
+      errEl.classList.remove('hidden');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Donate Now';
+    }
+  });
+</script>

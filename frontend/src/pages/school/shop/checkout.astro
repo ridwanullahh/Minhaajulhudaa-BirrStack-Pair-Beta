@@ -1,0 +1,212 @@
+---
+import PlatformLayout from '../../../layouts/PlatformLayout.astro';
+// BismiLLAH — static shell (CF Pages zero-worker); checkout POSTs the order to
+// the BirrStack pair backend (POST /api/school/shop) from the browser. If the
+// backend returns an authorizationUrl (Paystack), it is opened in a new tab;
+// otherwise the order reference + bank-transfer instructions are shown inline.
+---
+
+<PlatformLayout title="Checkout - Minhaajulhudaa School" platform="school">
+  <section class="container-app py-12 max-w-3xl">
+    <a href="/school/shop/cart" class="text-sm font-medium mb-6 inline-flex items-center gap-1" style="color: var(--color-primary);">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      Back to Cart
+    </a>
+
+    <h1 class="text-3xl font-extrabold mb-8">Checkout</h1>
+
+    <div id="checkout-empty" class="card p-12 text-center hidden">
+      <p class="font-bold mb-2">Your cart is empty</p>
+      <a href="/school/shop" class="btn btn-primary inline-block">Browse Shop</a>
+    </div>
+
+    <form id="checkout-form" class="space-y-8" novalidate>
+      <!-- Order Items Summary -->
+      <div class="card p-6">
+        <h3 class="font-bold mb-4">Order Items</h3>
+        <div id="checkout-items" class="space-y-3"></div>
+        <div class="pt-4 mt-4" style="border-top: 1px solid var(--color-border);">
+          <div class="flex justify-between text-sm mb-1"><span style="color: var(--color-muted);">Subtotal</span><span id="co-subtotal" class="font-medium"></span></div>
+          <div class="flex justify-between text-sm mb-2"><span style="color: var(--color-muted);">Delivery</span><span id="co-delivery" class="font-medium"></span></div>
+          <div class="flex justify-between text-lg font-bold pt-2" style="border-top: 1px solid var(--color-border);">
+            <span>Total</span><span id="co-total" style="color: var(--color-primary);"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Customer Details -->
+      <div class="card p-6">
+        <h3 class="font-bold mb-4">Customer Details</h3>
+        <div class="grid md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium mb-2" for="co-name">Full Name *</label>
+            <input id="co-name" name="name" type="text" class="input" placeholder="Your full name" required />
+            <p class="field-error hidden text-xs mt-1" style="color: #DC2626;"></p>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-2" for="co-email">Email *</label>
+            <input id="co-email" name="email" type="email" class="input" placeholder="your@email.com" required />
+            <p class="field-error hidden text-xs mt-1" style="color: #DC2626;"></p>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-2" for="co-phone">Phone *</label>
+            <input id="co-phone" name="phone" type="tel" class="input" placeholder="08012345678" required />
+            <p class="field-error hidden text-xs mt-1" style="color: #DC2626;"></p>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-2" for="co-student">Student ID (optional)</label>
+            <input id="co-student" name="studentId" type="text" class="input" placeholder="MJH-2026-001" />
+          </div>
+        </div>
+        <div class="mt-4">
+          <label class="block text-sm font-medium mb-2" for="co-address">Delivery Address *</label>
+          <textarea id="co-address" name="address" class="input" rows="3" placeholder="Full delivery address" required></textarea>
+          <p class="field-error hidden text-xs mt-1" style="color: #DC2626;"></p>
+        </div>
+        <div class="mt-4">
+          <label class="block text-sm font-medium mb-2" for="co-notes">Order Notes (optional)</label>
+          <textarea id="co-notes" name="notes" class="input" rows="2" placeholder="Any special instructions"></textarea>
+        </div>
+      </div>
+
+      <!-- Payment Method -->
+      <div class="card p-6">
+        <h3 class="font-bold mb-4">Payment Method</h3>
+        <div class="space-y-3">
+          <label class="flex items-center gap-3 p-3 rounded-lg cursor-pointer" style="border: 1px solid var(--color-border);">
+            <input type="radio" name="paymentMethod" value="paystack" checked class="accent-[#05B34D]" />
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--color-primary);"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+            <span class="text-sm font-medium">Pay with Card (Paystack)</span>
+          </label>
+          <label class="flex items-center gap-3 p-3 rounded-lg cursor-pointer" style="border: 1px solid var(--color-border);">
+            <input type="radio" name="paymentMethod" value="bank_transfer" class="accent-[#05B34D]" />
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--color-primary);"><path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3"/></svg>
+            <span class="text-sm font-medium">Bank Transfer</span>
+          </label>
+        </div>
+      </div>
+
+      <button type="submit" id="place-order-btn" class="btn btn-primary w-full text-lg py-4">Place Order</button>
+      <div id="checkout-message" class="hidden p-4 rounded-lg text-sm"></div>
+    </form>
+  </section>
+</PlatformLayout>
+
+<script>
+  import { apiPost, esc } from '../../../lib/api-fleet';
+
+  const CART_KEY = 'minhaaj_shop_cart';
+  const DELIVERY_FEE = 1500;
+
+  interface CartItem { id?: string; title: string; price: number; quantity: number; }
+
+  function getCart(): CartItem[] {
+    try { return JSON.parse(localStorage.getItem(CART_KEY) || '[]'); } catch { return []; }
+  }
+
+  let subtotal = 0;
+  let delivery = 0;
+
+  (function init() {
+    const cart = getCart();
+    const emptyEl = document.getElementById('checkout-empty') as HTMLDivElement;
+    const form = document.getElementById('checkout-form') as HTMLFormElement;
+
+    if (cart.length === 0) {
+      emptyEl.classList.remove('hidden');
+      form.classList.add('hidden');
+      return;
+    }
+
+    const itemsEl = document.getElementById('checkout-items') as HTMLDivElement;
+    itemsEl.innerHTML = cart.map((item) => {
+      const lineTotal = item.price * item.quantity;
+      subtotal += lineTotal;
+      return `<div class="flex justify-between text-sm"><span>${esc(item.title)} x${item.quantity}</span><span class="font-medium">₦${lineTotal.toLocaleString()}</span></div>`;
+    }).join('');
+
+    delivery = subtotal > 10000 ? 0 : DELIVERY_FEE;
+    (document.getElementById('co-subtotal') as HTMLElement).textContent = '₦' + subtotal.toLocaleString();
+    (document.getElementById('co-delivery') as HTMLElement).textContent = delivery === 0 ? 'Free' : '₦' + delivery.toLocaleString();
+    (document.getElementById('co-total') as HTMLElement).textContent = '₦' + (subtotal + delivery).toLocaleString();
+  })();
+
+  function fieldErr(id: string, message: string) {
+    const input = document.getElementById(id);
+    const err = input?.closest('div')?.querySelector('.field-error') as HTMLElement | null;
+    if (err) { err.textContent = message; err.classList.toggle('hidden', !message); }
+  }
+
+  document.getElementById('checkout-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const cart = getCart();
+    if (cart.length === 0) return;
+
+    const form = e.target as HTMLFormElement;
+    const btn = document.getElementById('place-order-btn') as HTMLButtonElement;
+    const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
+
+    let invalid = '';
+    for (const [id, label] of [['co-name', 'Full name'], ['co-email', 'Email'], ['co-phone', 'Phone'], ['co-address', 'Delivery address']] as const) {
+      fieldErr(id, '');
+      if (!(data[id.slice(3)] || '').trim()) { fieldErr(id, label + ' is required.'); invalid = invalid || label + ' is required.'; }
+    }
+    if ((data.email || '').trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim())) {
+      fieldErr('co-email', 'Please enter a valid email address.');
+      invalid = invalid || 'Please enter a valid email address.';
+    }
+    if (invalid) { showMsg(esc(invalid), false); return; }
+
+    btn.disabled = true;
+    btn.textContent = 'Processing...';
+
+    const items = cart.map((item) => ({ productId: item.id, name: item.title, price: item.price, quantity: item.quantity }));
+
+    try {
+      const result = await apiPost<{ success: boolean; data: any; error?: string }>('/api/school/shop', {
+        name: data.name.trim(),
+        email: data.email.trim(),
+        phone: data.phone.trim(),
+        address: data.address.trim(),
+        items,
+        paymentMethod: data.paymentMethod === 'bank_transfer' ? 'bank_transfer' : 'paystack',
+        shipping: delivery,
+        notes: (data.notes || '').trim() || undefined,
+        studentId: (data.studentId || '').trim() || undefined,
+      }, { auth: false });
+
+      const order = result?.data ?? {};
+      const reference = order.reference || order.orderNumber || order.id;
+      const authorizationUrl = order.authorizationUrl || order.authorization_url;
+
+      if (data.paymentMethod === 'paystack' && authorizationUrl) {
+        localStorage.removeItem(CART_KEY);
+        window.open(authorizationUrl, '_blank', 'noopener');
+        showMsg('Order ' + (reference ? '<strong>' + esc(reference) + '</strong> ' : '') + 'placed — complete your card payment in the newly opened Paystack tab.', true);
+        form.reset();
+      } else {
+        showMsg(
+          'Order placed successfully!' + (reference ? ' Your order reference is <strong>' + esc(reference) + '</strong>.' : '') +
+          ' Please complete payment via bank transfer using your reference as the deposit narration. A confirmation will be sent to ' + esc(data.email.trim()) + '.',
+          true,
+        );
+        localStorage.removeItem(CART_KEY);
+        form.reset();
+      }
+    } catch (err: any) {
+      showMsg(esc(err?.message || 'Order failed'), false);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Place Order';
+    }
+  });
+
+  function showMsg(html: string, ok: boolean) {
+    const msg = document.getElementById('checkout-message') as HTMLDivElement;
+    msg.style.background = ok ? 'rgb(5,179,77,0.1)' : 'rgb(220,38,38,0.1)';
+    msg.style.color = ok ? 'var(--color-primary)' : '#DC2626';
+    msg.innerHTML = html;
+    msg.classList.remove('hidden');
+    msg.scrollIntoView({ behavior: 'smooth' });
+  }
+</script>
