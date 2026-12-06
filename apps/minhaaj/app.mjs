@@ -922,20 +922,25 @@ function publicContentRoutes() {
     charity: { pages: 'charityPages', campaigns: 'campaigns', updates: 'campaignUpdates', stories: 'successStories', testimonials: 'charityTestimonials', faq: 'charityFaq', partners: 'charityPartners', metrics: 'impactMetrics', blog: 'charityBlog', products: 'charityProducts', 'volunteer-roles': 'volunteerRoles' },
     travels: { pages: 'travelsPages', packages: 'packages', itineraries: 'itineraries', reviews: 'reviews', resources: 'travelsResources', blog: 'travelsBlog', gallery: 'travelsGallery', courses: 'travelsCourses', lessons: 'travelsLessons' },
   };
+  // BismiLLAH (1448 AH fix): the gateway router trie is static-first WITHOUT param
+  // backtracking, so the former `/api/${platform}/:resource/:identifier` shape was
+  // shadowed by the sibling static list routes (e.g. /api/school/blog) and every
+  // public single-item fetch 404'd ("route not found"). Register one explicit
+  // static-prefix route per allowlisted resource so :identifier resolves reliably.
+  const itemHandler = (platform, col) => h(async (ctx) => {
+    const identifier = String(ctx.params.identifier ?? '');
+    const doc = await repo.findByIdentifier(col, identifier);
+    if (!doc) throw new AppError(404, 'Not found', 'NOT_FOUND');
+    return ok(ctx, { data: doc });
+  });
   for (const platform of PLATFORMS) {
-    routes.push({
-      method: 'GET', path: `/api/${platform}/:resource/:identifier`, auth: 'public', rate: 'public', cache: 15,
-      openapi: { summary: `Public ${platform} item by slug/uid/id (allowlisted resources)`, tag: 'content' },
-      handler: h(async (ctx) => {
-        const resource = String(ctx.params.resource ?? '');
-        const identifier = String(ctx.params.identifier ?? '');
-        const col = ITEM_MAPS[platform][resource];
-        if (!col) throw new AppError(404, 'Unknown resource', 'NOT_FOUND');
-        const doc = await repo.findByIdentifier(col, identifier);
-        if (!doc) throw new AppError(404, 'Not found', 'NOT_FOUND');
-        return ok(ctx, { data: doc });
-      }),
-    });
+    for (const [resource, col] of Object.entries(ITEM_MAPS[platform])) {
+      routes.push({
+        method: 'GET', path: `/api/${platform}/${resource}/:identifier`, auth: 'public', rate: 'public', cache: 15,
+        openapi: { summary: `Public ${platform} ${resource} item by slug/uid/id`, tag: 'content' },
+        handler: itemHandler(platform, col),
+      });
+    }
   }
   return routes;
 }
