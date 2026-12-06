@@ -40,8 +40,11 @@ async function handle(res: Response) {
     unauthorizedHandler();
   }
   if (!res.ok) {
-    const msg = body?.error ?? body?.message ?? `Request failed (${res.status})`;
-    throw new ApiError(res.status, String(msg), body?.code ?? 'ERROR');
+    // Fleet error envelope is {"error":{"code","message","requestId"}} — extract
+    // the nested message (never stringify the object itself, which yields
+    // "[object Object]"). Plain {"error":"..."} or {"message":"..."} still supported.
+    const msg = typeof body?.error === 'string' ? body.error : (body?.error?.message ?? body?.message) ?? `Request failed (${res.status})`;
+    throw new ApiError(res.status, String(msg), body?.error?.code ?? body?.code ?? 'ERROR');
   }
   return body;
 }

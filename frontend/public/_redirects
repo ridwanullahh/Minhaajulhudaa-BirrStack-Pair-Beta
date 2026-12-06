@@ -1,29 +1,73 @@
 # BismiLLAH — CF Pages _redirects (static asset serving layer — ZERO workers/functions).
 # Detail pages are client-rendered shells: any /<vertical>/<resource>/<slug> URL rewrites (200)
 # to the view shell; the shell reads window.location.pathname and fetches the item
-# live from the BirrStack pair backend. Existing static assets ALWAYS take
-# precedence over these rules, so index pages (and cart/checkout) serve directly.
+# live from the BirrStack pair backend.
+# NOTE (1448 AH fix): on CF Pages a 200-rewrite rule takes precedence over static
+# assets at matching paths, so bare-splat rules shadowed the listing index pages.
+# Every section now uses single-segment :slug placeholders and explicit self-serve
+# rules for the listing index, so listing pages ALWAYS serve their real index.html
+# while true detail slugs rewrite to the view shell.
 # ── School ──
-/school/classes/*      /school/classes/view/ 200
-/school/courses/*      /school/courses/view/ 200
-/school/library/*      /school/library/view/ 200
-/school/news/*         /school/news/view/ 200
-/school/programs/*     /school/programs/view/ 200
-/school/shop/*         /school/shop/view/ 200
-/school/wiki/*         /school/wiki/view/ 200
+/school/classes/           /school/classes/index.html 200
+/school/classes/index.html /school/classes/index.html 200
+/school/classes/:slug      /school/classes/view/ 200
+/school/courses/           /school/courses/index.html 200
+/school/courses/index.html /school/courses/index.html 200
+/school/courses/:slug      /school/courses/view/ 200
+/school/library/           /school/library/index.html 200
+/school/library/index.html /school/library/index.html 200
+/school/library/:slug      /school/library/view/ 200
+/school/news/              /school/news/index.html 200
+/school/news/index.html    /school/news/index.html 200
+/school/news/:slug         /school/news/view/ 200
+/school/programs/           /school/programs/index.html 200
+/school/programs/index.html /school/programs/index.html 200
+/school/programs/:slug      /school/programs/view/ 200
+/school/shop/              /school/shop/index.html 200
+/school/shop/index.html    /school/shop/index.html 200
+/school/shop/:slug         /school/shop/view/ 200
+/school/wiki/              /school/wiki/index.html 200
+/school/wiki/index.html    /school/wiki/index.html 200
+/school/wiki/:slug         /school/wiki/view/ 200
 # ── Masjid ──
-/masjid/audios/*       /masjid/audios/view/ 200
-/masjid/videos/*       /masjid/videos/view/ 200
-/masjid/library/*      /masjid/library/view/ 200
-/masjid/blog/*         /masjid/blog/view/ 200
-/masjid/events/*       /masjid/events/view/ 200
+/masjid/audios/            /masjid/audios/index.html 200
+/masjid/audios/index.html  /masjid/audios/index.html 200
+/masjid/audios/:slug       /masjid/audios/view/ 200
+/masjid/videos/            /masjid/videos/index.html 200
+/masjid/videos/index.html  /masjid/videos/index.html 200
+/masjid/videos/:slug       /masjid/videos/view/ 200
+/masjid/library/           /masjid/library/index.html 200
+/masjid/library/index.html /masjid/library/index.html 200
+/masjid/library/:slug      /masjid/library/view/ 200
+/masjid/blog/              /masjid/blog/index.html 200
+/masjid/blog/index.html    /masjid/blog/index.html 200
+/masjid/blog/:slug         /masjid/blog/view/ 200
+/masjid/events/            /masjid/events/index.html 200
+/masjid/events/index.html  /masjid/events/index.html 200
+/masjid/events/:slug       /masjid/events/view/ 200
 # ── Charity ──
-/charity/campaigns/*   /charity/campaigns/view/ 200
-/charity/stories/*     /charity/stories/view/ 200
-/charity/blog/*        /charity/blog/view/ 200
+/charity/campaigns/           /charity/campaigns/index.html 200
+/charity/campaigns/index.html /charity/campaigns/index.html 200
+/charity/campaigns/:slug      /charity/campaigns/view/ 200
+/charity/stories/           /charity/stories/index.html 200
+/charity/stories/index.html /charity/stories/index.html 200
+/charity/stories/:slug      /charity/stories/view/ 200
+/charity/blog/              /charity/blog/index.html 200
+/charity/blog/index.html    /charity/blog/index.html 200
+/charity/blog/:slug         /charity/blog/view/ 200
 # ── Travels ──
-/travels/tours/*       /travels/tours/view/ 200
-/travels/hajj-umrah/*  /travels/hajj-umrah/view/ 200
-/travels/guide/*       /travels/guide/view/ 200
-/travels/blog/*        /travels/blog/view/ 200
-/travels/courses/*     /travels/courses/view/ 200
+/travels/tours/            /travels/tours/index.html 200
+/travels/tours/index.html  /travels/tours/index.html 200
+/travels/tours/:slug       /travels/tours/view/ 200
+/travels/hajj-umrah/            /travels/hajj-umrah/index.html 200
+/travels/hajj-umrah/index.html  /travels/hajj-umrah/index.html 200
+/travels/hajj-umrah/:slug       /travels/hajj-umrah/view/ 200
+/travels/guide/            /travels/guide/index.html 200
+/travels/guide/index.html  /travels/guide/index.html 200
+/travels/guide/:slug       /travels/guide/view/ 200
+/travels/blog/             /travels/blog/index.html 200
+/travels/blog/index.html   /travels/blog/index.html 200
+/travels/blog/:slug        /travels/blog/view/ 200
+/travels/courses/          /travels/courses/index.html 200
+/travels/courses/index.html /travels/courses/index.html 200
+/travels/courses/:slug     /travels/courses/view/ 200
