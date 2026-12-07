@@ -3,14 +3,6 @@
  */
 
 export const PLATFORMS = {
-  school: {
-    name: 'School',
-    slug: 'school',
-    path: '/school',
-    tagline: 'Islamic Education Excellence',
-    description: 'Nurturing minds with knowledge and faith',
-    accent: 'gold',
-  },
   masjid: {
     name: 'Masjid',
     slug: 'masjid',
@@ -18,6 +10,14 @@ export const PLATFORMS = {
     tagline: 'Community & Worship',
     description: 'A center for prayer, learning, and community',
     accent: 'green',
+  },
+  school: {
+    name: 'School',
+    slug: 'school',
+    path: '/school',
+    tagline: 'Islamic Education Excellence',
+    description: 'Nurturing minds with knowledge and faith',
+    accent: 'gold',
   },
   charity: {
     name: 'Charity',
