@@ -68,7 +68,8 @@ import PlatformLayout from '../../layouts/PlatformLayout.astro';
     const el = document.getElementById('quran-prayer-times')!;
     try {
       const res = await apiGet<{ success: boolean; today?: any; date?: string }>('/api/masjid/prayer-times');
-      const today = res?.today ?? {};
+      const todayRaw = res?.today;
+      const today = (todayRaw && typeof todayRaw === 'object') ? todayRaw : ((res as any)?.data ?? {});
       el.innerHTML = `
         ${res?.date ? `<p class="text-sm mb-4" style="color: var(--color-muted);">${esc(res.date)}</p>` : ''}
         <dl class="space-y-3 text-sm">
