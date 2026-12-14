@@ -1,8 +1,8 @@
 ---
 import PlatformLayout from '../../../layouts/PlatformLayout.astro';
 // BismiLLAH — static view shell (CF Pages zero-worker). The slug is read from
-// window.location.pathname at RUNTIME and the story is fetched live from
-// /api/charity/stories/:identifier on the BirrStack pair backend.
+// window.location.pathname at RUNTIME; the story is fetched live from
+// /api/charity/stories/:identifier. Rich view: share buttons + related strip.
 ---
 
 <PlatformLayout title="Story - Minhaajulhudaa Charity" platform="charity">
@@ -12,6 +12,7 @@ import PlatformLayout from '../../../layouts/PlatformLayout.astro';
       Back to Stories
     </a>
     <div id="story-detail" aria-live="polite"></div>
+    <div id="related-mount" class="mt-16"></div>
   </article>
 
   <style is:global>
@@ -31,6 +32,19 @@ import PlatformLayout from '../../../layouts/PlatformLayout.astro';
 
 <script>
   import { apiGet, esc, renderMd, errorState, slugFromPath } from '../../../lib/api-fleet';
+  import { fmtDate, shareRow, bindShareRow, mountRelated } from '../../../lib/content-widgets';
+
+  const storyCard = (s: any) => `
+    <a href="/charity/stories/${esc(s.slug || s.id)}" class="card card-hover overflow-hidden block">
+      <div class="aspect-[16/9] bg-[rgb(242,185,28,0.12)]">
+        ${s.imageUrl ? `<img src="${esc(s.imageUrl)}" alt="${esc(s.title)}" class="w-full h-full object-cover" loading="lazy" />` : ''}
+      </div>
+      <div class="p-6">
+        ${s.category ? `<span class="badge badge-primary mb-3 inline-block">${esc(s.category)}</span>` : ''}
+        <h3 class="font-bold mb-2">${esc(s.title)}</h3>
+        ${s.excerpt || s.summary ? `<p class="text-sm line-clamp-3" style="color: var(--color-muted);">${esc(s.excerpt || s.summary)}</p>` : ''}
+      </div>
+    </a>`;
 
   (async function load() {
     const el = document.getElementById('story-detail') as HTMLDivElement;
@@ -52,12 +66,27 @@ import PlatformLayout from '../../../layouts/PlatformLayout.astro';
       el.innerHTML = `
         ${s.imageUrl ? `<img src="${esc(s.imageUrl)}" alt="${esc(s.title)}" class="w-full aspect-[16/9] object-cover rounded-2xl mb-6" />` : ''}
         <h1 class="text-3xl md:text-4xl font-extrabold mb-4">${esc(s.title)}</h1>
-        ${s.publishedAt ? `<p class="text-sm mb-6" style="color: var(--color-muted);">${new Date(s.publishedAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>` : ''}
+        <div class="flex flex-wrap items-center gap-3 mb-6 pb-6" style="border-bottom: 1px solid var(--color-border);">
+          ${s.publishedAt ? `<span class="text-sm" style="color: var(--color-muted);">${fmtDate(s.publishedAt, true)}</span>` : ''}
+          ${s.category ? `<span class="badge badge-primary">${esc(s.category)}</span>` : ''}
+        </div>
         ${bodyHtml ? `<div class="prose max-w-none article-content">${bodyHtml}</div>` : ''}
+        <div class="mt-8 pt-6" style="border-top: 1px solid var(--color-border);">${shareRow(s.title || 'Success Story', '/charity/stories/' + encodeURIComponent(slug))}</div>
         <div class="mt-10 card p-6 text-center" style="background: linear-gradient(135deg, rgb(5,179,77,0.08), rgb(242,185,28,0.08));">
           <h3 class="font-bold mb-2">Change more lives</h3>
           <a href="/charity/campaigns" class="btn btn-primary">Donate to a Campaign</a>
         </div>`;
+      bindShareRow(el);
+      mountRelated({
+        mountId: 'related-mount',
+        endpoint: '/api/charity/stories',
+        exclude: slug,
+        label: 'More Success Stories',
+        card: storyCard,
+        basePath: '/charity/stories',
+        getSlug: (x) => String(x.slug ?? x.id ?? ''),
+        linkAll: '/charity/stories',
+      });
     } catch (err) {
       el.innerHTML = errorState(err);
     }

@@ -115,7 +115,7 @@ import PlatformLayout from '../../layouts/PlatformLayout.astro';
           </div>
           <div>
             <h3 class="font-bold text-sm">${esc(a.title)}</h3>
-            ${a.content ? `<p class="text-sm mt-1" style="color: var(--color-muted);">${esc(a.content)}</p>` : ''}
+            ${a.message ?? a.content ? `<p class="text-sm mt-1" style="color: var(--color-muted);">${esc(a.message ?? a.content)}</p>` : ''}
             ${a.createdAt ? `<p class="text-xs mt-2" style="color: var(--color-muted);">${new Date(a.createdAt).toLocaleDateString()}</p>` : ''}
           </div>
         </div>`).join('');

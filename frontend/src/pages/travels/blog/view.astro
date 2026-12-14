@@ -1,8 +1,8 @@
 ---
 import PlatformLayout from '../../../layouts/PlatformLayout.astro';
 // BismiLLAH — static shell (CF Pages zero-worker). The slug is read from
-// window.location.pathname at RUNTIME and the post is fetched live from
-// /api/travels/blog/:identifier on the BirrStack pair backend.
+// window.location.pathname at RUNTIME; the post is fetched live from
+// /api/travels/blog/:identifier. Rich view: reading time, share, related.
 ---
 
 <PlatformLayout title="Article - Minhaajulhudaa Travels" platform="travels">
@@ -12,6 +12,7 @@ import PlatformLayout from '../../../layouts/PlatformLayout.astro';
       Back to Blog
     </a>
     <div id="post-detail" aria-live="polite"></div>
+    <div id="related-mount" class="mt-16"></div>
   </article>
 
   <style is:global>
@@ -36,6 +37,7 @@ import PlatformLayout from '../../../layouts/PlatformLayout.astro';
 
 <script>
   import { apiGet, esc, renderMd, errorState, slugFromPath } from '../../../lib/api-fleet';
+  import { fmtDate, readingTime, shareRow, bindShareRow, mountRelated, blogCard } from '../../../lib/content-widgets';
 
   (async function load() {
     const el = document.getElementById('post-detail') as HTMLDivElement;
@@ -54,20 +56,33 @@ import PlatformLayout from '../../../layouts/PlatformLayout.astro';
       }
       document.title = post.title + ' - Minhaajulhudaa Travels';
       const contentHtml = await renderMd(post.content || '');
-      const fmtLong = (d?: string) => d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : '';
+      const mins = readingTime(post.content || post.excerpt);
       el.innerHTML = `
         <h1 class="text-3xl md:text-4xl font-extrabold mb-4 leading-tight">${esc(post.title)}</h1>
-        <div class="flex flex-wrap items-center gap-4 mb-6 pb-6" style="border-bottom: 1px solid var(--color-border);">
+        <div class="flex flex-wrap items-center gap-4 mb-4 pb-6" style="border-bottom: 1px solid var(--color-border);">
           ${post.authorName ? `
           <div class="flex items-center gap-2">
             <div class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold" style="background: rgb(5,179,77,0.1); color: var(--color-primary);">${esc(String(post.authorName).charAt(0))}</div>
             <div class="text-sm font-semibold">${esc(post.authorName)}</div>
           </div>` : ''}
-          ${post.publishedAt ? `<span class="text-sm" style="color: var(--color-muted);">${fmtLong(post.publishedAt)}</span>` : ''}
+          ${post.publishedAt ? `<span class="text-sm" style="color: var(--color-muted);">${fmtDate(post.publishedAt, true)}</span>` : ''}
+          <span class="badge" style="background: var(--color-surface); border: 1px solid var(--color-border); color: var(--color-muted);">${mins} min read</span>
           ${post.category ? `<span class="badge badge-primary">${esc(post.category)}</span>` : ''}
         </div>
         ${post.featuredImageUrl ? `<img src="${esc(post.featuredImageUrl)}" alt="${esc(post.title)}" class="w-full aspect-[16/9] object-cover rounded-2xl mb-8" />` : ''}
-        <div class="prose prose-lg max-w-none article-content">${contentHtml}</div>`;
+        <div class="prose prose-lg max-w-none article-content">${contentHtml}</div>
+        <div class="mt-10 pt-6" style="border-top: 1px solid var(--color-border);">${shareRow(post.title, '/travels/blog/' + encodeURIComponent(slug))}</div>`;
+      bindShareRow(el);
+      mountRelated({
+        mountId: 'related-mount',
+        endpoint: '/api/travels/blog',
+        exclude: slug,
+        label: 'Related Guides',
+        card: blogCard,
+        basePath: '/travels/blog',
+        getSlug: (p) => String(p.slug ?? ''),
+        linkAll: '/travels/blog',
+      });
     } catch (err) {
       el.innerHTML = errorState(err);
     }

@@ -2,7 +2,8 @@
 import PlatformLayout from '../../../layouts/PlatformLayout.astro';
 // BismiLLAH — static view shell (CF Pages zero-worker). The slug is read from
 // window.location.pathname at RUNTIME and the event is fetched live from
-// /api/masjid/events/:identifier on the BirrStack pair backend.
+// /api/masjid/events/:identifier on the BirrStack pair backend. Rich view:
+// add-to-calendar (ics data link), share buttons, related-events strip.
 ---
 
 <PlatformLayout title="Event - Minhaajulhudaa Masjid" platform="masjid">
@@ -12,11 +13,30 @@ import PlatformLayout from '../../../layouts/PlatformLayout.astro';
       Back to Events
     </a>
     <div id="event-detail" aria-live="polite"></div>
+    <div id="related-mount" class="mt-16"></div>
   </article>
 </PlatformLayout>
 
 <script>
   import { apiGet, esc, renderMd, errorState, slugFromPath } from '../../../lib/api-fleet';
+  import { fmtDate, shareRow, bindShareRow, mountRelated, eventCard } from '../../../lib/content-widgets';
+
+  // Build a downloadable .ics calendar file (client-side, no worker).
+  function icsHref(ev: any): string {
+    const stamp = (d?: string) => (d ? new Date(d).toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z' : '');
+    const lines = [
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Minhaajulhudaa//Masjid Events//EN', 'BEGIN:VEVENT',
+      'UID:' + encodeURIComponent(String(ev.slug || ev.id || 'event')) + '@minhaajulhudaa',
+      'DTSTAMP:' + stamp(new Date().toISOString()),
+      ev.startDate ? 'DTSTART:' + stamp(ev.startDate) : '',
+      ev.endDate ? 'DTEND:' + stamp(ev.endDate) : '',
+      'SUMMARY:' + String(ev.title ?? '').replace(/,/g, '\\,'),
+      ev.location ? 'LOCATION:' + String(ev.location).replace(/,/g, '\\,') : '',
+      ev.description ? 'DESCRIPTION:' + String(ev.description).replace(/,/g, '\\,').replace(/\n/g, ' ') : '',
+      'END:VEVENT', 'END:VCALENDAR',
+    ].filter(Boolean);
+    return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(lines.join('\r\n'));
+  }
 
   (async function load() {
     const el = document.getElementById('event-detail') as HTMLDivElement;
@@ -44,8 +64,26 @@ import PlatformLayout from '../../../layouts/PlatformLayout.astro';
           ${ev.startDate ? `<div><span style="color: var(--color-muted);">Starts:</span> <span class="font-medium">${fmt(ev.startDate)}</span></div>` : ''}
           ${ev.endDate ? `<div><span style="color: var(--color-muted);">Ends:</span> <span class="font-medium">${fmt(ev.endDate)}</span></div>` : ''}
           ${ev.location ? `<div><span style="color: var(--color-muted);">Location:</span> <span class="font-medium">${esc(ev.location)}</span></div>` : ''}
+          <div class="pt-2 flex flex-wrap gap-2">
+            <a class="btn btn-outline text-sm" href="${icsHref(ev)}" download="${esc(ev.slug || 'masjid-event')}.ics">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mr-1"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              Add to calendar
+            </a>
+          </div>
         </div>
-        ${bodyHtml ? `<div class="prose max-w-none article-content">${bodyHtml}</div>` : ''}`;
+        ${bodyHtml ? `<div class="prose max-w-none article-content">${bodyHtml}</div>` : ''}
+        <div class="mt-10 pt-6" style="border-top: 1px solid var(--color-border);">${shareRow(ev.title || 'Masjid Event', '/masjid/events/' + encodeURIComponent(slug))}</div>`;
+      bindShareRow(el);
+      mountRelated({
+        mountId: 'related-mount',
+        endpoint: '/api/masjid/events',
+        exclude: slug,
+        label: 'Other Events',
+        card: eventCard,
+        basePath: '/masjid/events',
+        getSlug: (e) => String(e.slug ?? e.id ?? ''),
+        linkAll: '/masjid/events',
+      });
     } catch (err) {
       el.innerHTML = errorState(err);
     }
