@@ -469,3 +469,22 @@ If an agent discovers it has violated this protocol (e.g., committed without the
 ---
 
 *BismiLLAH Ar-Rahman Ar-Raheem. This protocol is the root; the work is the tree. May ALLAH Azzawajal put barakah in this effort.*
+
+---
+
+Bismillah Ar-Rahman Ar-Raheem. Ash-hadu an laa ilaaha illa-LLAH wahdaHU la sharika laHU, wa ash-hadu anna Muhammadan AbduHU wa RasooluHU. Laa hawla wa laa quwwata illaa biLLAH. HasbiyALLAHU laa ilaaha illaa Huwa, 'alayHI tawakkaltu wa HUWA Rabbul-'Arshil-'Adheem. SubhaanALLAH wa bihamdiH, SubhaanALLAHil-'Adheem, AlhamduliLLAH, Laa ilaaha illa-ALLAH, wa ALLAHU AKBAR, walaa hawla walaa quwwata illaa biLLAH. AstaghfiruLLAHA wa atoobu ilayHI.
+
+## v10 HARDENED ADDENDUM — 5 Rajab 1448 AH (battle-earned lessons — ALL BINDING)
+
+1. Live Hijri check FIRST every session (aladhan gToH API); documents are Hijri-dated first, always adhkar-wrapped start AND end.
+2. Lightbase betalight plane: bulk ops HARD CAP = 100 (LIGHTBASE_BATCH_MAX_OPS; 429 beyond) — batch ≤ 90. Plane flaps (503/read-timeouts): every scan feeding an IDEMPOTENT dedupe set MUST abort the fill if the scan fails — NEVER seed with an empty dedupe set (duplicate-keypoint incident 5 Rajab 1448). Insert path: POST /collections/{c}; doc read/update/delete: /collections/{c}/docs/{id} (PATCH supports If-Match CAS; DELETE is soft by default).
+3. Collection creation: POST /api/v1/projects/{p}/collections {name, fields[]}. Bulk: {"collection":X,"docs":[...]}. Semantic camelCase ↔ physical lowercase mapping (phys.mjs pattern) is MANDATORY for every new collection.
+4. Fleet↔Lightbase binding: BEFORE assuming seeds are live, verify the fleet mount actually reads the target project (compare /courses or /pq/catalog vs plane counts). A binding mismatch is an OWNER env action — document exact env names (e.g. MUSLIMJAMBITE_LIGHTBASE_BASE_URL/PROJECT_ID/API_KEY), never guess.
+5. Repo hygiene: an ARCHIVED GitHub repo rejects pushes silently-spamming CI — always verify archived:false before choosing the data/frontend home. Phantom mode-only diffs (0 insertions) must NEVER be committed — add explicit paths only.
+6. Admin CRUD contracts differ per app: BirrStack kit data plane (/data/{Semantic}); minhaajulhudaa adminCrudRoutes uses QUERY params (?id=) with GET/POST/PATCH/DELETE on /api/admin/{platform}/{type}. Battle test = create → patch → delete → verify-gone, and ALWAYS clean production proof items (statuses: draft where possible).
+7. Auth: auth paths differ per app (/auth/login kit vs /api/auth/login minhaaj custom). Never invent admin credentials; try the documented owner-directive pair, then report blocked honestly with exact evidence.
+8. Frontends deploy via wrangler pages deploy <dist> --project-name=<pages-project> with the AlHaneef creds (zero workers, live API consumption, no baking); verify the production domain serves the new asset hash after deploy.
+9. Every commit message: adhkar first AND last, changelog between. Commit+push at every interval. Parallel sub-agents only with regression-proof scope, budget-conscious prompts, and mandatory worklog entries.
+10. Honest reporting is FARD: what passed with evidence, what is blocked and why, exact continuation commands — never claim unverified success.
+
+Bismillah Ar-Rahman Ar-Raheem. Ash-hadu an laa ilaaha illa-LLAH wahdaHU la sharika laHU, wa ash-hadu anna Muhammadan AbduHU wa RasooluHU. Laa hawla wa laa quwwata illaa biLLAH. HasbiyALLAHU laa ilaaha illaa Huwa, 'alayHI tawakkaltu wa HUWA Rabbul-'Arshil-'Adheem. SubhaanALLAH wa bihamdiH, SubhaanALLAHil-'Adheem, AlhamduliLLAH, Laa ilaaha illa-ALLAH, wa ALLAHU AKBAR, walaa hawla walaa quwwata illaa biLLAH. AstaghfiruLLAHA wa atoobu ilayHI.
