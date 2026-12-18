@@ -262,3 +262,95 @@ export async function mountRelated(opts: {
     mount.remove();
   }
 }
+
+// ── BismiLLAH — platform-scoped quick-search ──
+// Moved from the root navigator (which now shows ONLY platform cards): each
+// PLATFORM homepage hosts a scoped "find your way" search that routes to that
+// platform's existing pages. Pure client-side route matching — no API, no worker.
+export const PLATFORM_SEARCH_ROUTES: Record<string, { label: string; path: string; keywords: string }[]> = {
+  masjid: [
+    { label: 'Qur\'an Reader', path: '/masjid/quran', keywords: 'quran koran surah ayah recite memorize tajweed read' },
+    { label: 'Prayer Times & Masjid', path: '/masjid', keywords: 'prayer salah salat times iqamah adhan fajr dhuhr asr maghrib isha jumuah' },
+    { label: 'Masjid Events', path: '/masjid/events', keywords: 'events program halaqah khutbah gathering lecture upcoming' },
+    { label: 'Masjid Blog & Articles', path: '/masjid/blog', keywords: 'blog article reminder khutbah summary news post' },
+    { label: 'Audio Library', path: '/masjid/audios', keywords: 'audio listen lectures recitation mp3 khutbah sound' },
+    { label: 'Video Library', path: '/masjid/videos', keywords: 'video watch lectures recordings youtube' },
+    { label: 'Islamic Library', path: '/masjid/library', keywords: 'library books resources pdf reading' },
+    { label: 'Donate (Masjid funds)', path: '/masjid/donate', keywords: 'donate donation sadaqah zakaat zakat waqf construction masjid fund give' },
+    { label: 'Live Stream', path: '/masjid', keywords: 'live stream broadcast jumuah watch' },
+    { label: 'About the Masjid', path: '/masjid/about', keywords: 'about imam history contact' },
+  ],
+  charity: [
+    { label: 'Charity Campaigns', path: '/charity/campaigns', keywords: 'campaign donate charity relief orphan water food emergency give sadaqah urgent' },
+    { label: 'Impact Stories', path: '/charity/stories', keywords: 'stories impact beneficiaries testimonials changed lives success' },
+    { label: 'Charity Blog', path: '/charity/blog', keywords: 'blog article field report transparency update' },
+    { label: 'How to Help', path: '/charity/how-to-help', keywords: 'volunteer help support charity ways contribute' },
+    { label: 'Impact Report', path: '/charity/impact', keywords: 'impact metrics numbers report results' },
+    { label: 'Testimonials', path: '/charity/testimonials', keywords: 'testimonials reviews beneficiaries quotes' },
+    { label: 'About the Charity', path: '/charity/about', keywords: 'about charity mission amanah policy' },
+    { label: 'FAQ', path: '/charity/faq', keywords: 'faq questions answers zakaat eligibility' },
+  ],
+  travels: [
+    { label: 'Hajj & Umrah Packages', path: '/travels/hajj-umrah', keywords: 'hajj umrah package mecca makkah medinah madinah pilgrimage' },
+    { label: 'Tours', path: '/travels/tours', keywords: 'tours trips travel package visit sightseeing' },
+    { label: 'Book a Trip', path: '/travels/book', keywords: 'book booking reserve flight visa trip reservation' },
+    { label: 'Travel Guides', path: '/travels/guide', keywords: 'guide visa tips manasik ritual checklist' },
+    { label: 'Travels Blog', path: '/travels/blog', keywords: 'travel blog article tips news post' },
+    { label: 'Customer Reviews', path: '/travels/reviews', keywords: 'reviews testimonials pilgrims ratings' },
+    { label: 'Gallery', path: '/travels/gallery', keywords: 'gallery photos pictures kaaba medinah' },
+    { label: 'About Travels', path: '/travels/about', keywords: 'about travels agency contact amanah' },
+  ],
+  school: [
+    { label: 'Admission', path: '/school/admission', keywords: 'admission enroll apply form fees school requirements' },
+    { label: 'Courses', path: '/school/courses', keywords: 'courses subjects curriculum learn classes' },
+    { label: 'Programs', path: '/school/programs', keywords: 'programs islamic memorization tahfeez integrated' },
+    { label: 'Classes', path: '/school/classes', keywords: 'classes grade levels teachers enrollment capacity' },
+    { label: 'School News', path: '/school/news', keywords: 'school news updates blog announcements' },
+    { label: 'Calendar', path: '/school/calendar', keywords: 'calendar term dates holidays schedule' },
+    { label: 'Library', path: '/school/library', keywords: 'library books resources reading' },
+    { label: 'Shop & Payments', path: '/school/shop', keywords: 'shop buy uniform books pay payments fees' },
+    { label: 'Student Portal', path: '/school/student-portal', keywords: 'student portal login results grades' },
+    { label: 'Gallery', path: '/school/gallery', keywords: 'gallery photos pictures campus' },
+  ],
+};
+
+export function mountQuickSearch(
+  platform: keyof typeof PLATFORM_SEARCH_ROUTES,
+  ids: { input: string; suggest: string; form: string },
+): void {
+  const routes = PLATFORM_SEARCH_ROUTES[platform] ?? [];
+  const inputEl = document.getElementById(ids.input) as HTMLInputElement | null;
+  const suggestEl = document.getElementById(ids.suggest);
+  const formEl = document.getElementById(ids.form) as HTMLFormElement | null;
+  if (!inputEl || !suggestEl || !formEl) return;
+
+  const match = (q: string) => {
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    return routes
+      .map((r) => ({ r, score: words.filter((w) => (r.label + ' ' + r.keywords).toLowerCase().includes(w)).length }))
+      .filter((x) => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 6).map((x) => x.r);
+  };
+  const render = (list: typeof routes) => {
+    suggestEl.innerHTML = list.map((r) => `
+      <a href="${r.path}" class="flex items-center gap-2 p-3 rounded-xl border text-sm transition-colors" style="border-color: var(--color-border); background: var(--color-surface);">
+        <span class="font-medium truncate">${esc(r.label)}</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="ml-auto shrink-0 opacity-40"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </a>`).join('');
+  };
+  render(routes.slice(0, 6));
+  let deb: ReturnType<typeof setTimeout> | undefined;
+  inputEl.addEventListener('input', () => {
+    clearTimeout(deb);
+    deb = setTimeout(() => {
+      const hits = match(inputEl.value.trim());
+      render(hits.length ? hits : routes.slice(0, 6));
+    }, 120);
+  });
+  formEl.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const hits = match(inputEl.value.trim());
+    if (hits.length) window.location.href = hits[0].path;
+    else { render(routes.slice(0, 6)); inputEl.focus(); }
+  });
+}

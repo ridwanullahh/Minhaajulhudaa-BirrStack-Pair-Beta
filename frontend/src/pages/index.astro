@@ -2,6 +2,10 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { PLATFORMS, BRAND } from '../lib/constants';
 
+// BismiLLAH — ROOT NAVIGATOR (platform policy, 9 Rajab 1448 AH): this page is
+// ONLY a platform selection gateway — Masjid / Charity / Travels / School cards.
+// All content previews (quick-search, prayer widget, announcements, articles,
+// campaigns) moved to their respective PLATFORM homepages. No feature removed.
 const platformList = Object.values(PLATFORMS);
 const year = new Date().getFullYear();
 ---
@@ -146,83 +150,10 @@ const year = new Date().getFullYear();
       </button>
       </div>
     </section>
-
-    <!-- ══ Live data sections (hydrated client-side from the BirrStack pair API) ══ -->
-    <section id="home-data" class="relative z-10 w-full pb-20">
-      <div class="max-w-6xl mx-auto px-4">
-
-        <!-- Quick search — routes to existing pages -->
-        <div class="card p-6 md:p-8 mb-10">
-          <h2 class="text-xl font-bold mb-1">Find your way, fast</h2>
-          <p class="text-sm mb-5" style="color: var(--color-muted);">Search across all four platforms — Qur'an, prayer times, events, campaigns, admission, Hajj packages and more.</p>
-          <form id="quick-search-form" class="flex flex-col sm:flex-row gap-3" role="search">
-            <div class="relative flex-1">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="absolute left-3 top-1/2 -translate-y-1/2" style="color: var(--color-muted);"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-              <input id="quick-search" type="search" autocomplete="off" placeholder="Try “quran”, “events”, “donate”, “hajj”, “admission”…"
-                class="w-full rounded-xl border pl-10 pr-4 py-3 text-sm" style="background: var(--color-surface); border-color: var(--color-border); color: var(--color-foreground);" aria-label="Search the platform" />
-            </div>
-            <button type="submit" class="btn btn-primary">Go</button>
-          </form>
-          <div id="quick-search-suggest" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 mt-4" aria-live="polite"></div>
-        </div>
-
-        <!-- Prayer times mini-widget (Masjid, live) -->
-        <div class="card p-6 md:p-8 mb-10">
-          <div class="flex items-center justify-between mb-5">
-            <h2 class="text-xl font-bold flex items-center gap-2">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--color-primary);"><path d="M3 21h18M5 21V10l7-6 7 6v11M12 3v2"/></svg>
-              Today's Prayer Times
-            </h2>
-            <a href="/masjid" class="text-sm font-medium" style="color: var(--color-primary);">Masjid →</a>
-          </div>
-          <div id="home-prayer-times" aria-live="polite">
-            <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
-              {['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'].map(() => (
-                <div class="rounded-xl p-4 text-center animate-pulse" style="background: rgb(5,179,77,0.06);">
-                  <div class="h-3 w-16 mx-auto mb-2 rounded" style="background: var(--color-border);"></div>
-                  <div class="h-4 w-14 mx-auto rounded" style="background: var(--color-border);"></div>
-                </div>
-              ))}
-            </div>
-          </div>
-          <p id="home-prayer-date" class="text-xs mt-3 text-center" style="color: var(--color-muted);"></p>
-        </div>
-
-        <!-- Latest announcements strip (live) -->
-        <div class="mb-10">
-          <h2 class="text-xl md:text-2xl font-bold mb-4">Latest Announcements</h2>
-          <div id="home-announcements" class="flex gap-4 overflow-x-auto pb-2" aria-live="polite"></div>
-          <div id="home-announcements-fb" class="mt-4"></div>
-        </div>
-
-        <!-- Featured articles grid (aggregated across platforms, live) -->
-        <div class="mb-10">
-          <div class="flex items-center justify-between mb-4">
-            <h2 class="text-xl md:text-2xl font-bold">Latest Articles &amp; Reminders</h2>
-            <a href="/masjid/blog" class="text-sm font-medium" style="color: var(--color-primary);">Masjid blog →</a>
-          </div>
-          <div id="home-blog" class="grid grid-cols-1 md:grid-cols-3 gap-6" aria-live="polite"></div>
-          <div id="home-blog-fb" class="mt-6"></div>
-        </div>
-
-        <!-- Donation campaigns spotlight (live) -->
-        <div class="mb-10">
-          <div class="flex items-center justify-between mb-4">
-            <h2 class="text-xl md:text-2xl font-bold">Campaigns You Can Support</h2>
-            <a href="/charity/campaigns" class="text-sm font-medium" style="color: var(--color-primary);">All campaigns →</a>
-          </div>
-          <div id="home-campaigns" class="grid grid-cols-1 md:grid-cols-3 gap-6" aria-live="polite"></div>
-          <div id="home-campaigns-fb" class="mt-6"></div>
-          <p class="text-xs mt-4" style="color: var(--color-muted);">Masjid funds (zakaat, sadaqah, waqf &amp; construction) also accept donations at the <a href="/masjid/donate" style="color: var(--color-primary);">Masjid donate page</a>.</p>
-        </div>
-
-      </div>
-    </section>
   </main>
 
   <script>
-    import { apiGet, esc, emptyState, errorState, fmtMoney } from '../lib/api-fleet';
-    import { blogCard, fmtDate, campaignCard, readingTime } from '../lib/content-widgets';
+    import { apiGet, fmtMoney } from '../lib/api-fleet';
 
     // ── Theme toggle ──
     const themeToggle = document.getElementById('theme-toggle');
@@ -242,111 +173,7 @@ const year = new Date().getFullYear();
       updateIcons();
     });
 
-    // ── Quick search — routes to existing pages (curated live-route index) ──
-    const ROUTES: { label: string; path: string; platform: string; keywords: string }[] = [
-      { label: "Qur'an Reader", path: '/masjid/quran', platform: 'Masjid', keywords: 'quran koran surah ayah recite memorize tajweed' },
-      { label: 'Prayer Times & Masjid', path: '/masjid', platform: 'Masjid', keywords: 'prayer salah salat times iqamah adhan fajr masjid mosque jumuah' },
-      { label: 'Masjid Events', path: '/masjid/events', platform: 'Masjid', keywords: 'events program halaqah khutbah gathering lecture' },
-      { label: 'Masjid Blog', path: '/masjid/blog', platform: 'Masjid', keywords: 'blog article reminder khutbah summary news' },
-      { label: 'Audio Library', path: '/masjid/audios', platform: 'Masjid', keywords: 'audio listen lectures recitation mp3 khutbah' },
-      { label: 'Video Library', path: '/masjid/videos', platform: 'Masjid', keywords: 'video watch lectures recordings' },
-      { label: 'Islamic Library', path: '/masjid/library', platform: 'Masjid', keywords: 'library books resources pdf' },
-      { label: 'Donate (Masjid funds)', path: '/masjid/donate', platform: 'Masjid', keywords: 'donate donation sadaqah zakaat zakat waqf construction masjid fund give' },
-      { label: 'Charity Campaigns', path: '/charity/campaigns', platform: 'Charity', keywords: 'campaign donate charity relief orphan water food emergency give sadaqah' },
-      { label: 'Charity Blog', path: '/charity/blog', platform: 'Charity', keywords: 'charity blog article field report transparency' },
-      { label: 'Impact Stories', path: '/charity/stories', platform: 'Charity', keywords: 'stories impact beneficiaries testimonials changed lives' },
-      { label: 'How to Help', path: '/charity/how-to-help', platform: 'Charity', keywords: 'volunteer help support charity ways' },
-      { label: 'School Admission', path: '/school/admission', platform: 'School', keywords: 'admission enroll apply form fees school' },
-      { label: 'School Courses', path: '/school/courses', platform: 'School', keywords: 'courses subjects curriculum learn classes' },
-      { label: 'School News', path: '/school/news', platform: 'School', keywords: 'school news updates blog' },
-      { label: 'School Shop & Payments', path: '/school/shop', platform: 'School', keywords: 'shop buy uniform books pay payments' },
-      { label: 'Student Portal', path: '/school/student-portal', platform: 'School', keywords: 'student portal login results' },
-      { label: 'Hajj & Umrah Packages', path: '/travels/hajj-umrah', platform: 'Travels', keywords: 'hajj umrah package mecca makkah medinah madinah pilgrimage' },
-      { label: 'Tours', path: '/travels/tours', platform: 'Travels', keywords: 'tours trips travel package visit' },
-      { label: 'Book a Trip', path: '/travels/book', platform: 'Travels', keywords: 'book booking reserve flight visa trip' },
-      { label: 'Travel Guides', path: '/travels/guide', platform: 'Travels', keywords: 'guide visa tips manasik ritual' },
-      { label: 'Travels Blog', path: '/travels/blog', platform: 'Travels', keywords: 'travel blog article tips' },
-    ];
-    const qsInput = document.getElementById('quick-search') as HTMLInputElement;
-    const qsSuggest = document.getElementById('quick-search-suggest')!;
-    const qsForm = document.getElementById('quick-search-form') as HTMLFormElement;
-    const matchRoutes = (q: string) => {
-      const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-      if (!words.length) return [];
-      return ROUTES.map((r) => ({ r, score: words.filter((w) => (r.label + ' ' + r.keywords).toLowerCase().includes(w)).length }))
-        .filter((x) => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 6).map((x) => x.r);
-    };
-    const renderSuggest = (list: typeof ROUTES) => {
-      qsSuggest.innerHTML = list.map((r) => `
-        <a href="${r.path}" class="flex items-center gap-2 p-3 rounded-xl border text-sm transition-colors" style="border-color: var(--color-border); background: var(--color-surface);">
-          <span class="badge badge-primary shrink-0">${r.platform}</span>
-          <span class="font-medium truncate">${esc(r.label)}</span>
-        </a>`).join('');
-    };
-    renderSuggest(ROUTES.slice(0, 6));
-    let qsDeb: ReturnType<typeof setTimeout> | undefined;
-    qsInput.addEventListener('input', () => {
-      clearTimeout(qsDeb);
-      qsDeb = setTimeout(() => {
-        const q = qsInput.value.trim();
-        const hits = matchRoutes(q);
-        renderSuggest(hits.length ? hits : ROUTES.slice(0, 6));
-      }, 120);
-    });
-    qsForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const hits = matchRoutes(qsInput.value.trim());
-      if (hits.length) window.location.href = hits[0].path;
-      else { renderSuggest(ROUTES.slice(0, 6)); qsInput.focus(); }
-    });
-
-    // ── Prayer times mini-widget ──
-    (async function homePrayer() {
-      const el = document.getElementById('home-prayer-times')!;
-      const dateEl = document.getElementById('home-prayer-date')!;
-      try {
-        const res = await apiGet<{ success: boolean; date?: string; today?: any; data?: any }>('/api/masjid/prayer-times');
-        const today = (res?.today && typeof res.today === 'object') ? res.today : (res?.data ?? {});
-        const PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
-        el.innerHTML = `<div class="grid grid-cols-2 md:grid-cols-5 gap-3">${PRAYERS.map((p) => `
-          <div class="rounded-xl p-4 text-center" style="background: rgb(5,179,77,0.06);">
-            <div class="text-xs font-semibold uppercase tracking-wide mb-1" style="color: var(--color-muted);">${p.charAt(0).toUpperCase() + p.slice(1)}</div>
-            <div class="text-lg font-bold" style="color: var(--color-primary);">${esc(today[p] || '—')}</div>
-          </div>`).join('')}</div>` +
-          (today.fajrIqamah || today.ishaIqamah ? `<p class="text-xs mt-3 text-center" style="color: var(--color-muted);">Iqamah: Fajr ${esc(today.fajrIqamah || '—')} · Isha ${esc(today.ishaIqamah || '—')}</p>` : '');
-        if (res?.date) dateEl.textContent = 'Jama‘ah schedule for ' + res.date;
-      } catch (err) {
-        el.innerHTML = errorState(err);
-      }
-    })();
-
-    // ── Announcements strip ──
-    (async function homeAnnouncements() {
-      const el = document.getElementById('home-announcements')!;
-      const fb = document.getElementById('home-announcements-fb')!;
-      el.innerHTML = '<div class="card p-5 min-w-[280px] animate-pulse"><div class="h-3 w-24 mb-2 rounded" style="background: var(--color-border);"></div><div class="h-3 w-48 rounded" style="background: var(--color-border);"></div></div>';
-      try {
-        const res = await apiGet<{ success: boolean; data: any[] }>('/api/masjid/announcements');
-        const list = (res.data ?? []).filter((a) => a.active !== false).slice(0, 5);
-        el.innerHTML = list.map((a) => `
-          <div class="card p-5 min-w-[280px] max-w-sm flex gap-3 items-start shrink-0">
-            <div class="w-9 h-9 rounded-lg shrink-0 flex items-center justify-center" style="background: rgb(242,185,28,0.15); color: var(--color-accent);">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
-            </div>
-            <div class="min-w-0">
-              <h3 class="font-bold text-sm">${esc(a.title)}</h3>
-              <p class="text-xs mt-1 line-clamp-2" style="color: var(--color-muted);">${esc(a.message ?? a.content ?? '')}</p>
-              ${a.startsAt || a.createdAt ? `<p class="text-xs mt-2" style="color: var(--color-muted);">${fmtDate(a.startsAt || a.createdAt)}</p>` : ''}
-            </div>
-          </div>`).join('');
-        fb.innerHTML = list.length ? '' : emptyState('No active announcements right now.');
-      } catch (err) {
-        el.innerHTML = '';
-        fb.innerHTML = errorState(err);
-      }
-    })();
-
-    // ── Platform gateway live counts ──
+    // ── Platform gateway live counts (kept: part of the navigation cards) ──
     (async function gatewayCounts() {
       const set = (slug: string, html: string) => {
         const el = document.querySelector(`.gw-counts[data-gw="${slug}"]`);
@@ -364,57 +191,6 @@ const year = new Date().getFullYear();
       set('charity', `${charityCampaigns.length} campaign${charityCampaigns.length === 1 ? '' : 's'} · ${fmtMoney(raised)} raised${goal ? ' of ' + fmtMoney(goal) : ''}`);
       set('travels', `${travelsBlog.length} guide${travelsBlog.length === 1 ? '' : 's'} & articles`);
       set('school', `${schoolBlog.length} news update${schoolBlog.length === 1 ? '' : 's'}`);
-    })();
-
-    // ── Featured articles grid (aggregated across platforms) ──
-    (async function homeBlog() {
-      const el = document.getElementById('home-blog')!;
-      const fb = document.getElementById('home-blog-fb')!;
-      el.innerHTML = Array(6).fill('<div class="card p-6 animate-pulse"><div class="h-4 w-3/4 mb-3 rounded" style="background: var(--color-border);"></div><div class="h-3 w-full mb-2 rounded" style="background: var(--color-border);"></div><div class="h-3 w-5/6 rounded" style="background: var(--color-border);"></div></div>').join('');
-      const sources: { platform: string; endpoint: string; basePath: string }[] = [
-        { platform: 'Masjid', endpoint: '/api/masjid/blog', basePath: '/masjid/blog' },
-        { platform: 'Charity', endpoint: '/api/charity/blog', basePath: '/charity/blog' },
-        { platform: 'Travels', endpoint: '/api/travels/blog', basePath: '/travels/blog' },
-        { platform: 'School', endpoint: '/api/school/blog', basePath: '/school/news' },
-      ];
-      const results = await Promise.allSettled(sources.map(async (s) => {
-        const res = await apiGet<{ data?: any[] }>(s.endpoint);
-        return (res.data ?? []).map((p) => ({ ...p, __platform: s.platform, __basePath: s.basePath }));
-      }));
-      const merged = results.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
-      merged.sort((a, b) => new Date(b.publishedAt ?? b.createdAt ?? 0).getTime() - new Date(a.publishedAt ?? a.createdAt ?? 0).getTime());
-      const top = merged.slice(0, 6);
-      if (!top.length) {
-        el.innerHTML = '';
-        fb.innerHTML = errorState(results.every((r) => r.status === 'rejected') ? new Error('Unable to reach the content service — please try again shortly.') : new Error('No articles published yet.'));
-        return;
-      }
-      el.innerHTML = top.map((p) => `
-        <div class="relative">
-          <span class="badge badge-primary absolute top-3 left-3 z-10 shadow">${esc(p.__platform)}</span>
-          <span class="badge absolute top-3 right-3 z-10 shadow" style="background: rgb(0 0 0 / 0.45); color: #fff; border: none;">${readingTime(p.content || p.excerpt)} min</span>
-          ${blogCard(p, p.__basePath)}
-        </div>`).join('');
-      fb.innerHTML = '';
-    })();
-
-    // ── Donation campaigns spotlight ──
-    (async function homeCampaigns() {
-      const el = document.getElementById('home-campaigns')!;
-      const fb = document.getElementById('home-campaigns-fb')!;
-      el.innerHTML = Array(3).fill('<div class="card p-6 animate-pulse"><div class="h-4 w-2/3 mb-3 rounded" style="background: var(--color-border);"></div><div class="h-2 w-full mb-4 rounded" style="background: var(--color-border);"></div><div class="h-8 w-full rounded" style="background: var(--color-border);"></div></div>').join('');
-      try {
-        const res = await apiGet<{ data?: any[] }>('/api/charity/campaigns');
-        const list = (res.data ?? []).slice()
-          .sort((a, b) => (Number(b.isUrgent ?? 0) - Number(a.isUrgent ?? 0)) ||
-            (Number(b.raisedAmount ?? 0) / Math.max(1, Number(b.goalAmount ?? 1))) - (Number(a.raisedAmount ?? 0) / Math.max(1, Number(a.goalAmount ?? 1))))
-          .slice(0, 3);
-        el.innerHTML = list.map((c) => campaignCard(c, '/charity/campaigns', 'Donate to this cause')).join('');
-        fb.innerHTML = list.length ? '' : emptyState('No active campaigns right now — your ongoing sadaqah is still welcome.');
-      } catch (err) {
-        el.innerHTML = '';
-        fb.innerHTML = errorState(err);
-      }
     })();
   </script>
 </BaseLayout>

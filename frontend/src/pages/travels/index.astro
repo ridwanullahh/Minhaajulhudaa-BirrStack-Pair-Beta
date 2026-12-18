@@ -24,6 +24,23 @@ import PlatformLayout from '../../layouts/PlatformLayout.astro';
     </div>
   </section>
 
+  <!-- Quick search (platform-scoped; moved from the root navigator) -->
+  <section class="container-app -mt-8 relative z-10">
+    <div class="card p-6 md:p-8">
+      <h2 class="text-xl font-bold mb-1">Find your way around Travels</h2>
+      <p class="text-sm mb-5" style="color: var(--color-muted);">Search — Hajj &amp; Umrah packages, tours, booking, visa guides…</p>
+      <form id="travels-search-form" class="flex flex-col sm:flex-row gap-3" role="search">
+        <div class="relative flex-1">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="absolute left-3 top-1/2 -translate-y-1/2" style="color: var(--color-muted);"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="travels-search" type="search" autocomplete="off" placeholder="Try “hajj”, “umrah”, “book”, “visa”…"
+            class="w-full rounded-xl border pl-10 pr-4 py-3 text-sm" style="background: var(--color-surface); border-color: var(--color-border); color: var(--color-foreground);" aria-label="Search the Travels platform" />
+        </div>
+        <button type="submit" class="btn btn-primary">Go</button>
+      </form>
+      <div id="travels-search-suggest" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 mt-4" aria-live="polite"></div>
+    </div>
+  </section>
+
   <!-- Featured packages (live) -->
   <section class="container-app py-16">
     <h2 class="text-2xl md:text-3xl font-bold mb-8">Featured Packages</h2>
@@ -50,10 +67,26 @@ import PlatformLayout from '../../layouts/PlatformLayout.astro';
     <div id="blog-list" class="grid grid-cols-1 md:grid-cols-3 gap-6" aria-live="polite"></div>
     <div id="blog-fb" class="mt-6"></div>
   </section>
+
+  <!-- Booking CTA -->
+  <section class="container-app py-16">
+    <div class="card p-8 md:p-12 text-center" style="background: linear-gradient(135deg, rgb(5,179,77,0.1), rgb(242,185,28,0.1));">
+      <h2 class="text-2xl md:text-4xl font-bold mb-4">Ready to Make the Journey?</h2>
+      <p class="mb-8 max-w-2xl mx-auto" style="color: var(--color-muted);">Reserve your Hajj or Umrah package today — visa, flights, accommodation and guidance handled with amanah. Prefer to talk first? Our travel team is one message away.</p>
+      <div class="flex flex-col sm:flex-row gap-3 justify-center">
+        <a href="/travels/book" class="btn btn-primary">Book Your Trip</a>
+        <a href="/travels/contact" class="btn btn-ghost">Talk to Us</a>
+      </div>
+    </div>
+  </section>
 </PlatformLayout>
 
 <script>
   import { apiGet, esc, fmtMoney, emptyState, errorState } from '../../lib/api-fleet';
+  import { mountQuickSearch } from '../../lib/content-widgets';
+
+  // ── Platform-scoped quick search ──
+  mountQuickSearch('travels', { input: 'travels-search', suggest: 'travels-search-suggest', form: 'travels-search-form' });
 
   function stars(n: number) {
     return Array.from({ length: Math.max(1, Math.min(5, Number(n) || 5)) })
